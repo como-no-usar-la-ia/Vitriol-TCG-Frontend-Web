@@ -1,5 +1,6 @@
 import type { ApiError } from './types';
 
+// Con server.url en Capacitor, la app carga desde Vite y usa el proxy automáticamente
 const BASE_URL = '/api/v1';
 
 let accessToken: string | null = null;

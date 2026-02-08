@@ -5,10 +5,14 @@ const config: CapacitorConfig = {
 	appName: 'MTCG Collection',
 	webDir: 'build',
 	android: {
-		allowMixedContent: false
+		allowMixedContent: true // Permite HTTP en desarrollo
 	},
 	server: {
-		androidScheme: 'https'
+		androidScheme: 'https',
+		// Para desarrollo: conectar al servidor Vite en tu máquina
+		// Comenta estas líneas para producción
+		url: 'http://192.0.2.13:5173',
+		cleartext: true
 	}
 };
 

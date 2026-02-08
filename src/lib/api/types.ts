@@ -40,15 +40,15 @@ export interface UserResponse {
 	last_login_at: string | null;
 }
 
-// Library types (for future phases)
+// Library types
 
 export interface LibraryItem {
 	id: string;
 	catalog_card_id: string;
 	card_name: string;
 	quantity: number;
-	condition: string;
-	language: string;
+	condition: string | null;
+	language: string | null;
 	is_foil: boolean;
 	location_id: string | null;
 	location_name: string | null;
@@ -56,11 +56,39 @@ export interface LibraryItem {
 	updated_at: string;
 }
 
+export interface AddLibraryItemRequest {
+	catalog_card_id: string; // Required: Catalog card ID (e.g., Scryfall ID)
+	quantity: number; // Required: 1-1000
+	condition?: string; // Default: "near_mint"
+	language?: string; // Default: "en"
+	is_foil?: boolean; // Default: false
+	location_id?: string | null; // Optional: location UUID
+}
+
+export interface UpdateLibraryItemRequest {
+	quantity?: number; // 1-1000
+	condition?: string | null;
+	language?: string | null;
+	is_foil?: boolean;
+	location_id?: string | null;
+}
+
 export interface LibraryItemListResponse {
 	items: LibraryItem[];
 	total: number;
 	page: number;
 	limit: number;
+}
+
+export interface LibraryItemFilters {
+	search?: string;
+	condition?: string;
+	is_foil?: boolean;
+	set_code?: string;
+	colors?: string;
+	min_price?: number;
+	max_price?: number;
+	location_id?: string;
 }
 
 export interface Location {
@@ -71,6 +99,18 @@ export interface Location {
 	item_count: number;
 	created_at: string;
 	updated_at: string;
+}
+
+export interface CreateLocationRequest {
+	name: string; // Required: 1-255 chars
+	location_type: string; // Required: binder, box, sleeve, etc.
+	description?: string | null; // Optional: max 1000 chars
+}
+
+export interface UpdateLocationRequest {
+	name?: string; // 1-255 chars
+	location_type?: string;
+	description?: string | null;
 }
 
 export interface LibraryStats {
