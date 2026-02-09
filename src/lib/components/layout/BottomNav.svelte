@@ -6,7 +6,7 @@
 		{ href: '/', label: 'Inicio', icon: House },
 		{ href: '/collection', label: 'Coleccion', icon: Library },
 		{ href: '/search', label: 'Buscar', icon: Search },
-		{ href: '/locations', label: 'Ubicaciones', icon: MapPin },
+		{ href: '/locations', label: 'Contenedores', icon: MapPin },
 		{ href: '/profile', label: 'Perfil', icon: User }
 	];
 

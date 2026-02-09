@@ -7,7 +7,9 @@ import type {
 	AddLibraryItemRequest,
 	UpdateLibraryItemRequest,
 	LibraryStats,
-	Location
+	Location,
+	CreateLocationRequest,
+	UpdateLocationRequest
 } from '$lib/api/types';
 
 interface LibraryState {
@@ -101,6 +103,47 @@ export const libraryStore = {
 		} catch (error) {
 			throw error;
 		}
+	},
+
+	async createLocation(request: CreateLocationRequest): Promise<Location> {
+		const location = await api.post<Location>('/library/locations', request);
+		// Add to local store
+		store.update((s) => ({
+			...s,
+			locations: [...s.locations, location]
+		}));
+		return location;
+	},
+
+	async updateLocation(id: string, request: UpdateLocationRequest): Promise<Location> {
+		const location = await api.put<Location>(`/library/locations/${id}`, request);
+		// Update in local store
+		store.update((s) => ({
+			...s,
+			locations: s.locations.map((l) => (l.id === id ? location : l))
+		}));
+		return location;
+	},
+
+	async deleteLocation(id: string): Promise<void> {
+		await api.delete(`/library/locations/${id}`);
+		// Remove from local store
+		store.update((s) => ({
+			...s,
+			locations: s.locations.filter((l) => l.id !== id)
+		}));
+	},
+
+	async getLocation(id: string): Promise<Location> {
+		return api.get<Location>(`/library/locations/${id}`);
+	},
+
+	async getLocationItems(id: string, page = 1, limit = 20): Promise<LibraryItemListResponse> {
+		const params = new URLSearchParams({
+			page: page.toString(),
+			limit: limit.toString()
+		});
+		return api.get<LibraryItemListResponse>(`/library/locations/${id}/items?${params.toString()}`);
 	},
 
 	async getItem(id: string): Promise<LibraryItem> {
