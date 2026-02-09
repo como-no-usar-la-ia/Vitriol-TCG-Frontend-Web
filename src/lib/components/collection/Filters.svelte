@@ -9,16 +9,26 @@
 		onClear: () => void;
 	}
 
-	let { filters = $bindable({}), locations, onFilterChange, onClear }: Props = $props();
+	let { filters, locations, onFilterChange, onClear }: Props = $props();
+
+	// Local state synced with filters prop
+	let condition = $state(filters.condition);
+	let is_foil = $state(filters.is_foil);
+	let location_id = $state(filters.location_id);
+
+	// Sync local state when filters prop changes
+	$effect(() => {
+		condition = filters.condition;
+		is_foil = filters.is_foil;
+		location_id = filters.location_id;
+	});
 
 	let hasFilters = $derived(
-		filters.condition !== undefined ||
-			filters.is_foil !== undefined ||
-			filters.location_id !== undefined
+		condition !== undefined || is_foil !== undefined || location_id !== undefined
 	);
 
 	function handleChange() {
-		onFilterChange(filters);
+		onFilterChange({ condition, is_foil, location_id });
 	}
 </script>
 
@@ -42,7 +52,7 @@
 			<label for="filter-condition" class="mb-1 block text-sm text-surface-300">Condición</label>
 			<select
 				id="filter-condition"
-				bind:value={filters.condition}
+				bind:value={condition}
 				onchange={handleChange}
 				class="w-full rounded-lg border border-surface-600 bg-surface-700 px-3 py-2 text-sm text-white"
 			>
@@ -60,7 +70,7 @@
 			<input
 				type="checkbox"
 				id="filter-foil"
-				bind:checked={filters.is_foil}
+				bind:checked={is_foil}
 				onchange={handleChange}
 				class="h-4 w-4 rounded border-surface-600"
 			/>
@@ -72,7 +82,7 @@
 			<label for="filter-location" class="mb-1 block text-sm text-surface-300">Ubicación</label>
 			<select
 				id="filter-location"
-				bind:value={filters.location_id}
+				bind:value={location_id}
 				onchange={handleChange}
 				class="w-full rounded-lg border border-surface-600 bg-surface-700 px-3 py-2 text-sm text-white"
 			>

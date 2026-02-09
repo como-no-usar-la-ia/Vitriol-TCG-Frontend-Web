@@ -21,6 +21,16 @@ npx cap sync
 npx cap open android
 ```
 
+## 🔐 Test Credentials
+
+Usuario de prueba para desarrollo y testing:
+
+- **Email:** `test@example.com`
+- **Password:** `__REDACTADO_PASSWORD__`
+- **Tenant:** `default` (auto-provisioned)
+
+Este usuario está configurado en el BFF y se puede usar para probar todas las funcionalidades.
+
 ## 📚 Documentación
 
 - **[DEVELOPMENT.md](./DEVELOPMENT.md)** - Guía completa de desarrollo, arquitectura, y roadmap
@@ -34,14 +44,20 @@ npx cap open android
 - **Capacitor 6** - Wrapper nativo (Android)
 - **TypeScript** - Type safety
 
-## 📱 Features (Fase 1)
+## 📱 Features Completadas
 
-✅ Autenticación (login, registro, logout)
-✅ Persistencia de sesión
-✅ Auto-refresh de tokens
-✅ Layout responsive (TopBar + BottomNav)
-✅ Profile page
-✅ Toast notifications
+**Fase 1 - Autenticación:**
+- ✅ Login, registro, logout
+- ✅ Persistencia de sesión
+- ✅ Auto-refresh de tokens
+- ✅ Layout responsive (TopBar + BottomNav)
+- ✅ Profile page
+- ✅ Toast notifications
+
+**Fase 2 - Dashboard + Búsqueda + Contenedores:**
+- ✅ Dashboard con estadísticas
+- ✅ Búsqueda de cartas con autocomplete
+- ✅ Gestión de contenedores/ubicaciones (CRUD)
 
 ## 🏗️ Estructura
 
@@ -65,10 +81,10 @@ src/
 
 - ✅ **Fase 0:** Setup (SvelteKit, Capacitor, Tailwind)
 - ✅ **Fase 1:** Auth + Layout base
-- 🚧 **Fase 2:** Colección (CRUD de items)
-- 📅 **Fase 3:** Búsqueda de cartas
-- 📅 **Fase 4:** Ubicaciones físicas
-- 📅 **Fase 5:** Dashboard con stats
+- ✅ **Fase 2:** Dashboard + Búsqueda + Contenedores
+- 🚧 **Fase 3:** Colección (CRUD de items de biblioteca)
+- 📅 **Fase 4:** Agregar cartas a la colección desde búsqueda
+- 📅 **Fase 5:** Filtros avanzados y ordenamiento
 
 ## 🐛 Troubleshooting
 
@@ -104,6 +120,6 @@ Ver licencia del proyecto principal.
 
 ---
 
-**Versión:** 0.1.0
-**Estado:** Fase 1 completada
-**Última actualización:** 2026-02-08
+**Versión:** 0.2.0
+**Estado:** Fase 2 completada
+**Última actualización:** 2026-02-09

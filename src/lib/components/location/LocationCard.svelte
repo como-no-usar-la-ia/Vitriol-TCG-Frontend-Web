@@ -55,7 +55,7 @@
 	<!-- Info -->
 	<div class="flex items-center justify-between text-sm">
 		<span class="text-surface-400">
-			{location.item_count === 1 ? '1 item' : '{location.item_count} items'}
+			{location.item_count === 1 ? '1 item' : `${location.item_count} items`}
 		</span>
 		<div class="flex items-center gap-3">
 			<span class="text-xs text-surface-500">{formatDate(location.created_at)}</span>
