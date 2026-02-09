@@ -23,10 +23,25 @@ export function getRefreshToken(): string | null {
 async function parseError(response: Response): Promise<ApiError> {
 	try {
 		const body = await response.json();
+
+		// El BFF devuelve errores en formato: {detail: {error: "...", code: "..."}}
+		let errorMessage: string;
+		let errorCode: string;
+
+		if (body.detail && typeof body.detail === 'object') {
+			// Formato BFF: {detail: {error: "msg", code: "code"}}
+			errorMessage = body.detail.error || response.statusText;
+			errorCode = body.detail.code || 'UNKNOWN_ERROR';
+		} else {
+			// Formato directo: {error: "msg", code: "code"}
+			errorMessage = body.error || response.statusText;
+			errorCode = body.code || 'UNKNOWN_ERROR';
+		}
+
 		return {
 			status: response.status,
-			error: body.error || body.detail || response.statusText,
-			code: body.code || 'UNKNOWN_ERROR',
+			error: errorMessage,
+			code: errorCode,
 			details: body.details
 		};
 	} catch {
