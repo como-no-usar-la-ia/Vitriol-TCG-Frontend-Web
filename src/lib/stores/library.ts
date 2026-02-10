@@ -1,5 +1,6 @@
 import { writable, derived, get } from 'svelte/store';
-import { api } from '$lib/api/client';
+import { api, getErrorMessage, isNetworkError } from '$lib/api/client';
+import { showSuccess, showError, showWarning } from '$lib/stores/ui';
 import type {
 	LibraryItem,
 	LibraryItemListResponse,
@@ -163,33 +164,63 @@ export const libraryStore = {
 	},
 
 	async addItem(request: AddLibraryItemRequest): Promise<LibraryItem> {
-		const item = await api.post<LibraryItem>('/library/items', request);
-		// Refresh list after adding
-		await this.fetchItems();
-		await this.fetchStats();
-		return item;
+		try {
+			const item = await api.post<LibraryItem>('/library/items', request);
+			// Refresh list after adding
+			await this.fetchItems();
+			await this.fetchStats();
+			showSuccess(`Carta agregada: ${item.card_name}`);
+			return item;
+		} catch (error) {
+			if (isNetworkError(error)) {
+				showError('Sin conexión. Verifica tu internet');
+			} else {
+				showError(getErrorMessage(error) || 'Error al agregar la carta');
+			}
+			throw error;
+		}
 	},
 
 	async updateItem(id: string, request: UpdateLibraryItemRequest): Promise<LibraryItem> {
-		const item = await api.put<LibraryItem>(`/library/items/${id}`, request);
-		// Update item in local store
-		store.update((s) => ({
-			...s,
-			items: s.items.map((i) => (i.id === id ? item : i))
-		}));
-		await this.fetchStats();
-		return item;
+		try {
+			const item = await api.put<LibraryItem>(`/library/items/${id}`, request);
+			// Update item in local store
+			store.update((s) => ({
+				...s,
+				items: s.items.map((i) => (i.id === id ? item : i))
+			}));
+			await this.fetchStats();
+			showSuccess('Carta actualizada');
+			return item;
+		} catch (error) {
+			if (isNetworkError(error)) {
+				showError('Sin conexión. Los cambios no se guardaron');
+			} else {
+				showError(getErrorMessage(error) || 'Error al actualizar la carta');
+			}
+			throw error;
+		}
 	},
 
 	async deleteItem(id: string): Promise<void> {
-		await api.delete(`/library/items/${id}`);
-		// Remove from local store
-		store.update((s) => ({
-			...s,
-			items: s.items.filter((i) => i.id !== id),
-			total: s.total - 1
-		}));
-		await this.fetchStats();
+		try {
+			await api.delete(`/library/items/${id}`);
+			// Remove from local store
+			store.update((s) => ({
+				...s,
+				items: s.items.filter((i) => i.id !== id),
+				total: s.total - 1
+			}));
+			await this.fetchStats();
+			showSuccess('Carta eliminada');
+		} catch (error) {
+			if (isNetworkError(error)) {
+				showWarning('Sin conexión. La carta podría no haberse eliminado');
+			} else {
+				showError(getErrorMessage(error) || 'Error al eliminar la carta');
+			}
+			throw error;
+		}
 	},
 
 	setFilters(filters: LibraryItemFilters): void {

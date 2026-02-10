@@ -141,3 +141,49 @@ export const api = {
 		return request<void>('DELETE', path);
 	}
 };
+
+// Error type helpers
+export function isNetworkError(error: unknown): boolean {
+	if (error instanceof TypeError && error.message.includes('fetch')) {
+		return true;
+	}
+	return false;
+}
+
+export function isServerError(error: unknown): error is ApiError {
+	return typeof error === 'object' && error !== null && 'status' in error && (error as ApiError).status >= 500;
+}
+
+export function isNotFoundError(error: unknown): error is ApiError {
+	return typeof error === 'object' && error !== null && 'status' in error && (error as ApiError).status === 404;
+}
+
+export function isUnauthorizedError(error: unknown): error is ApiError {
+	return typeof error === 'object' && error !== null && 'status' in error && (error as ApiError).status === 401;
+}
+
+export function getErrorMessage(error: unknown): string {
+	if (isNetworkError(error)) {
+		return 'Sin conexión a internet';
+	}
+	if (typeof error === 'object' && error !== null && 'error' in error) {
+		return (error as ApiError).error;
+	}
+	if (error instanceof Error) {
+		return error.message;
+	}
+	return 'Error desconocido';
+}
+
+export type ErrorType = 'network' | 'server' | 'not-found' | 'unauthorized' | 'validation' | 'generic';
+
+export function getErrorType(error: unknown): ErrorType {
+	if (isNetworkError(error)) return 'network';
+	if (isServerError(error)) return 'server';
+	if (isNotFoundError(error)) return 'not-found';
+	if (isUnauthorizedError(error)) return 'unauthorized';
+	if (typeof error === 'object' && error !== null && 'status' in error && (error as ApiError).status === 400) {
+		return 'validation';
+	}
+	return 'generic';
+}

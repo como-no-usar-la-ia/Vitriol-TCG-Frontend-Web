@@ -12,6 +12,7 @@
 		libraryLoading
 	} from '$lib/stores/library';
 	import { toasts } from '$lib/stores/ui';
+	import { getErrorType, getErrorMessage } from '$lib/api/client';
 	import ItemCard from '$lib/components/collection/ItemCard.svelte';
 	import SwipeableItem from '$lib/components/collection/SwipeableItem.svelte';
 	import ItemFormModal from '$lib/components/collection/ItemFormModal.svelte';
@@ -20,6 +21,8 @@
 	import SearchBar from '$lib/components/ui/SearchBar.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
+	import ErrorMessage from '$lib/components/ui/ErrorMessage.svelte';
+	import Skeleton from '$lib/components/ui/Skeleton.svelte';
 	import { Plus, Package } from 'lucide-svelte';
 	import type { AddLibraryItemRequest, UpdateLibraryItemRequest, LibraryItemFilters } from '$lib/api/types';
 
@@ -27,11 +30,17 @@
 	let filters = $state<LibraryItemFilters>({});
 	let sentinelElement = $state<HTMLElement | undefined>();
 	let observer: IntersectionObserver | undefined;
+	let loadError = $state<unknown>(null);
 
-	onMount(() => {
-		libraryStore.fetchItems();
-		libraryStore.fetchStats();
-		libraryStore.fetchLocations();
+	onMount(async () => {
+		try {
+			loadError = null;
+			await libraryStore.fetchItems();
+			await libraryStore.fetchStats();
+			await libraryStore.fetchLocations();
+		} catch (error) {
+			loadError = error;
+		}
 
 		// Setup IntersectionObserver for infinite scroll
 		observer = new IntersectionObserver(
@@ -75,6 +84,17 @@
 	function handleClearFilters() {
 		filters = {};
 		libraryStore.fetchItems(1, filters);
+	}
+
+	async function retryLoad() {
+		try {
+			loadError = null;
+			await libraryStore.fetchItems();
+			await libraryStore.fetchStats();
+			await libraryStore.fetchLocations();
+		} catch (error) {
+			loadError = error;
+		}
 	}
 
 	async function handleAddItem(data: AddLibraryItemRequest | UpdateLibraryItemRequest) {
@@ -130,10 +150,24 @@
 		onClear={handleClearFilters}
 	/>
 
-	<!-- Loading -->
-	{#if $libraryLoading}
-		<div class="flex justify-center py-12">
-			<LoadingSpinner size={48} />
+	<!-- Error State -->
+	{#if loadError}
+		<div class="py-8">
+			<ErrorMessage
+				type={getErrorType(loadError)}
+				message={getErrorMessage(loadError)}
+				retry={retryLoad}
+			/>
+		</div>
+	<!-- Loading (primera carga) -->
+	{:else if $libraryLoading && $libraryItems.length === 0}
+		<div class="space-y-4">
+			<!-- Stats Skeleton -->
+			<Skeleton type="stats" />
+			<!-- Cards Skeleton -->
+			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<Skeleton type="card" count={6} />
+			</div>
 		</div>
 	<!-- Empty -->
 	{:else if $libraryItems.length === 0}
