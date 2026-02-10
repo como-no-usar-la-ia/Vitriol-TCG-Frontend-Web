@@ -12,23 +12,29 @@
 	let { filters, locations, onFilterChange, onClear }: Props = $props();
 
 	// Local state synced with filters prop
+	// For is_foil checkbox: we use a local boolean state, but only send true/undefined to filters
 	let condition = $state(filters.condition);
-	let is_foil = $state(filters.is_foil);
+	let isFoilChecked = $state(filters.is_foil === true);
 	let location_id = $state(filters.location_id);
 
 	// Sync local state when filters prop changes
 	$effect(() => {
 		condition = filters.condition;
-		is_foil = filters.is_foil;
+		isFoilChecked = filters.is_foil === true;
 		location_id = filters.location_id;
 	});
 
 	let hasFilters = $derived(
-		condition !== undefined || is_foil !== undefined || location_id !== undefined
+		condition !== undefined || filters.is_foil === true || location_id !== undefined
 	);
 
 	function handleChange() {
-		onFilterChange({ condition, is_foil, location_id });
+		// Only send is_foil if checkbox is checked, otherwise undefined (no filter)
+		onFilterChange({
+			condition,
+			is_foil: isFoilChecked ? true : undefined,
+			location_id
+		});
 	}
 </script>
 
@@ -70,7 +76,7 @@
 			<input
 				type="checkbox"
 				id="filter-foil"
-				bind:checked={is_foil}
+				bind:checked={isFoilChecked}
 				onchange={handleChange}
 				class="h-4 w-4 rounded border-surface-600"
 			/>

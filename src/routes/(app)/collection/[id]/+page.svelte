@@ -7,6 +7,7 @@
 	import ItemFormModal from '$lib/components/collection/ItemFormModal.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
+	import ConditionBadge from '$lib/components/collection/ConditionBadge.svelte';
 	import { ArrowLeft, Edit, Trash2, Sparkles, MapPin } from 'lucide-svelte';
 	import type { LibraryItem, UpdateLibraryItemRequest } from '$lib/api/types';
 
@@ -108,9 +109,7 @@
 
 					<div>
 						<p class="text-sm text-surface-400">Condición</p>
-						<p class="text-lg capitalize text-white">
-							{item.condition ? item.condition.replace('_', ' ') : 'No especificada'}
-						</p>
+						<div class="text-lg"><ConditionBadge condition={item.condition} size="md" /></div>
 					</div>
 
 					<div>

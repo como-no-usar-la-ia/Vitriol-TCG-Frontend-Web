@@ -26,7 +26,7 @@
 	let condition = $state('near_mint');
 	let language = $state('en');
 	let isFoil = $state(false);
-	let locationId = $state<string | null>(null);
+	let locationId = $state<string>('');
 	let loading = $state(false);
 	let errors = $state<Record<string, string>>({});
 
@@ -37,7 +37,7 @@
 			condition = item.condition || 'near_mint';
 			language = item.language || 'en';
 			isFoil = item.is_foil;
-			locationId = item.location_id;
+			locationId = item.location_id || '';
 		} else {
 			// Reset en modo add
 			catalogCardId = '';
@@ -46,7 +46,7 @@
 			condition = 'near_mint';
 			language = 'en';
 			isFoil = false;
-			locationId = null;
+			locationId = '';
 		}
 		errors = {};
 	});
@@ -262,7 +262,7 @@
 						disabled={loading}
 						class="w-full rounded-lg border border-surface-600 bg-surface-800 px-4 py-2 text-white disabled:opacity-50"
 					>
-						<option value={null}>Sin ubicación</option>
+						<option value="">Sin ubicación</option>
 						{#each locations as loc}
 							<option value={loc.id}>{loc.name}</option>
 						{/each}

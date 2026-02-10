@@ -11,7 +11,7 @@
 </script>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-	<!-- Total Items -->
+	<!-- Total Items (Cartas Únicas) -->
 	<div class="rounded-lg border border-surface-600 bg-surface-800 p-4">
 		<div class="flex items-center gap-3">
 			<div class="rounded-lg bg-primary-500/20 p-2 text-primary-400">
@@ -23,12 +23,12 @@
 				{:else}
 					<p class="text-2xl font-bold text-white">{stats?.total_items ?? 0}</p>
 				{/if}
-				<p class="text-sm text-surface-400">Total Items</p>
+				<p class="text-sm text-surface-400">Cartas Únicas</p>
 			</div>
 		</div>
 	</div>
 
-	<!-- Total Cards -->
+	<!-- Total Cards (Total Cartas) -->
 	<div class="rounded-lg border border-surface-600 bg-surface-800 p-4">
 		<div class="flex items-center gap-3">
 			<div class="rounded-lg bg-blue-500/20 p-2 text-blue-400">
@@ -40,7 +40,7 @@
 				{:else}
 					<p class="text-2xl font-bold text-white">{stats?.total_cards ?? 0}</p>
 				{/if}
-				<p class="text-sm text-surface-400">Cartas Únicas</p>
+				<p class="text-sm text-surface-400">Total Cartas</p>
 			</div>
 		</div>
 	</div>

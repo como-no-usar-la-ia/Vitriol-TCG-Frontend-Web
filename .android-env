@@ -1,0 +1,17 @@
+#!/bin/bash
+# Configuración de Android SDK para desarrollo
+# Puedes agregar esto a tu ~/.bashrc si quieres tenerlo global:
+# source /home/desarrollador/ProyectoMagicTCG/frontend/.android-env
+
+# Android SDK
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+
+# Agregar herramientas de Android al PATH
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools:$ANDROID_HOME/tools/bin:$ANDROID_HOME/emulator:$PATH"
+
+# Alias útiles para desarrollo
+alias adb='$ANDROID_HOME/platform-tools/adb'
+alias emulator='$ANDROID_HOME/emulator/emulator'
+
+echo "✓ Android SDK configurado: $ANDROID_HOME"

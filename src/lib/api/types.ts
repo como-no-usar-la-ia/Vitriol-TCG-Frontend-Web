@@ -1,5 +1,14 @@
 // Auth request/response types (matching BFF schemas)
 
+// Card condition enum
+export type CardCondition =
+	| 'mint'
+	| 'near_mint'
+	| 'lightly_played'
+	| 'moderately_played'
+	| 'heavily_played'
+	| 'damaged';
+
 export interface LoginRequest {
 	email: string;
 	password: string;

@@ -41,7 +41,7 @@ const store = writable<LibraryState>(initial);
 export const libraryStore = {
 	subscribe: store.subscribe,
 
-	async fetchItems(page?: number, filters?: LibraryItemFilters): Promise<void> {
+	async fetchItems(page?: number, filters?: LibraryItemFilters, append = false): Promise<void> {
 		const state = get(store);
 		const currentPage = page !== undefined ? page : state.page;
 		const currentFilters = filters !== undefined ? filters : state.filters;
@@ -73,7 +73,7 @@ export const libraryStore = {
 
 			store.update((s) => ({
 				...s,
-				items: response.items,
+				items: append && currentPage > 1 ? [...s.items, ...response.items] : response.items,
 				total: response.total,
 				page: response.page,
 				limit: response.limit,
@@ -83,6 +83,18 @@ export const libraryStore = {
 			store.update((s) => ({ ...s, isLoading: false }));
 			throw error;
 		}
+	},
+
+	async loadMore(): Promise<boolean> {
+		const state = get(store);
+		const hasNextPage = state.page * state.limit < state.total;
+
+		if (!hasNextPage || state.isLoading) {
+			return false;
+		}
+
+		await this.fetchItems(state.page + 1, state.filters, true);
+		return true;
 	},
 
 	async fetchStats(): Promise<void> {

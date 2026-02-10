@@ -9,9 +9,10 @@ const config: CapacitorConfig = {
 	},
 	server: {
 		androidScheme: 'https',
-		// Para desarrollo: usar 10.0.2.2 (IP especial de ADB)
-		// Esta IP funciona automáticamente cuando el dispositivo está conectado vía ADB
-		url: 'http://10.0.2.2:5173',
+		// Para desarrollo: localhost + ADB reverse port forwarding
+		// Dispositivo físico: adb reverse tcp:5173 tcp:5173
+		// Emulador: cambiar a http://10.0.2.2:5173
+		url: 'http://localhost:5173',
 		cleartext: true
 	}
 };

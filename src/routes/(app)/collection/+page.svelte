@@ -6,31 +6,61 @@
 		libraryItems,
 		libraryTotal,
 		libraryPage,
-		libraryTotalPages,
+		libraryLimit,
 		libraryStats,
 		libraryLocations,
 		libraryLoading
 	} from '$lib/stores/library';
 	import { toasts } from '$lib/stores/ui';
 	import ItemCard from '$lib/components/collection/ItemCard.svelte';
+	import SwipeableItem from '$lib/components/collection/SwipeableItem.svelte';
 	import ItemFormModal from '$lib/components/collection/ItemFormModal.svelte';
 	import CollectionStats from '$lib/components/collection/CollectionStats.svelte';
 	import Filters from '$lib/components/collection/Filters.svelte';
 	import SearchBar from '$lib/components/ui/SearchBar.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
 	import { Plus, Package } from 'lucide-svelte';
 	import type { AddLibraryItemRequest, UpdateLibraryItemRequest, LibraryItemFilters } from '$lib/api/types';
 
 	let showAddModal = $state(false);
 	let filters = $state<LibraryItemFilters>({});
+	let sentinelElement = $state<HTMLElement | undefined>();
+	let observer: IntersectionObserver | undefined;
 
 	onMount(() => {
 		libraryStore.fetchItems();
 		libraryStore.fetchStats();
 		libraryStore.fetchLocations();
+
+		// Setup IntersectionObserver for infinite scroll
+		observer = new IntersectionObserver(
+			(entries) => {
+				if (entries[0].isIntersecting && !$libraryLoading && hasMoreItems()) {
+					loadMore();
+				}
+			},
+			{ rootMargin: '100px' }
+		);
+
+		return () => observer?.disconnect();
 	});
+
+	// Observe sentinel when it changes
+	$effect(() => {
+		if (sentinelElement && observer) {
+			observer.observe(sentinelElement);
+		}
+	});
+
+	function hasMoreItems() {
+		return $libraryPage * $libraryLimit < $libraryTotal;
+	}
+
+	async function loadMore() {
+		if (!hasMoreItems() || $libraryLoading) return;
+		await libraryStore.loadMore();
+	}
 
 	function handleSearch(query: string) {
 		filters = { ...filters, search: query || undefined };
@@ -61,6 +91,16 @@
 
 	function handleItemClick(id: string) {
 		goto(`/collection/${id}`);
+	}
+
+	async function handleDeleteItem(itemId: string) {
+		try {
+			await libraryStore.deleteItem(itemId);
+			toasts.success('Item eliminado');
+		} catch (error: any) {
+			toasts.error(error.error || 'Error al eliminar item');
+			throw error;
+		}
 	}
 </script>
 
@@ -112,17 +152,21 @@
 	{:else}
 		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each $libraryItems as item (item.id)}
-				<ItemCard {item} onClick={() => handleItemClick(item.id)} />
+				<SwipeableItem onDelete={() => handleDeleteItem(item.id)}>
+					{#snippet children()}
+						<ItemCard {item} onClick={() => handleItemClick(item.id)} />
+					{/snippet}
+				</SwipeableItem>
 			{/each}
 		</div>
 
-		<!-- Pagination -->
-		{#if $libraryTotalPages > 1}
-			<Pagination
-				currentPage={$libraryPage}
-				totalPages={$libraryTotalPages}
-				onPageChange={(page) => libraryStore.fetchItems(page, filters)}
-			/>
+		<!-- Infinite Scroll Sentinel -->
+		{#if hasMoreItems()}
+			<div bind:this={sentinelElement} class="flex justify-center py-4">
+				{#if $libraryLoading}
+					<LoadingSpinner size={32} />
+				{/if}
+			</div>
 		{/if}
 	{/if}
 </div>

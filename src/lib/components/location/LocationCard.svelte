@@ -21,7 +21,8 @@
 		other: FolderOpen
 	};
 
-	const icon = locationIcons[location.location_type] || locationIcons.other;
+	// Usar $derived para valores que dependen de props reactivos
+	const icon = $derived(locationIcons[location.location_type] || locationIcons.other);
 
 	function formatDate(iso: string): string {
 		return new Date(iso).toLocaleDateString('es-ES', {
@@ -39,7 +40,7 @@
 	<!-- Header con icono y nombre -->
 	<div class="mb-2 flex items-start gap-3">
 		<div class="flex shrink-0 items-center justify-center rounded-lg bg-surface-700 p-2">
-			<svelte:component this={icon} size={20} class="text-primary-400" />
+			<icon size={20} class="text-primary-400" />
 		</div>
 		<div class="min-w-0 flex-1">
 			<h3 class="truncate font-semibold text-white">{location.name}</h3>

@@ -10,8 +10,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.1",
-    "@capacitor/core": "^6.2.1",
+    "@capacitor/android": "^8.0.2",
+    "@capacitor/core": "^8.0.2",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.50.2",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
@@ -20,7 +20,7 @@
     "vite": "^6.4.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.1",
+    "@capacitor/cli": "^8.0.2",
     "@skeletonlabs/skeleton": "^3.2.2",
     "@skeletonlabs/skeleton-svelte": "^1.5.3",
     "@tailwindcss/vite": "^4.1.18",
