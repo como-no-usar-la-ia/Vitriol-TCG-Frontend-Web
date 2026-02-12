@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Search, ChevronRight, Loader2, AlertCircle } from 'lucide-svelte';
+	import { Search, ChevronRight, Loader2, AlertCircle, Layers, ChevronDown } from 'lucide-svelte';
 	import { api } from '$lib/api/client';
 
 	interface Props {
@@ -9,120 +9,192 @@
 
 	let { onCardSelect, disabled = false }: Props = $props();
 
+	// Search state
 	let query = $state('');
-	let results = $state<Array<{ id: string; name: string; set_code?: string }>>([]);
-	let loading = $state(false);
-	let showResults = $state(false);
-	let selectedIndex = $state(-1);
+	let uniqueNames = $state<Array<{
+		name: string;
+		print_count: number;
+		representative_id: string;
+		representative_set: string | null;
+		image_uri: string | null;
+	}>>([]);
+	let loadingNames = $state(false);
+	let showNamesDropdown = $state(false);
+	let selectedNameIndex = $state(-1);
 	let searchError = $state<string | null>(null);
 
-	// Usar variable local NO reactiva para el timeout
+	// Selected card and versions state
+	let selectedCardName = $state('');
+	let versions = $state<Array<{
+		id: string;
+		set_code: string;
+		set_name: string | null;
+		collector_number: string;
+		rarity: string | null;
+		released_at: string | null;
+		image_uri: string | null;
+		price_usd: number | null;
+		price_usd_foil: number | null;
+	}>>([]);
+	let loadingVersions = $state(false);
+	let showVersionsDropdown = $state(false);
+	let versionsError = $state<string | null>(null);
+
+	// Timeout for debounce
 	let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
-	async function searchCards() {
-		console.log('searchCards called with query:', query);
-
+	// Step 1: Search unique names
+	async function searchUniqueNames() {
 		if (query.length < 2) {
-			results = [];
-			showResults = false;
+			uniqueNames = [];
+			showNamesDropdown = false;
 			searchError = null;
-			console.log('Query too __REDACTADO_INTERNAL_API_SECRET__, hiding results');
 			return;
 		}
 
-		loading = true;
-		showResults = true;
-		selectedIndex = -1;
+		loadingNames = true;
+		showNamesDropdown = true;
+		selectedNameIndex = -1;
 		searchError = null;
-		console.log('Setting showResults to true, loading to true');
 
 		try {
-			console.log('Making API request to /search with:', { query, limit: 8 });
-			const response = await api.post<{
-				items: Array<{ id: string; name: string; set_code?: string }>;
-				total: number
-			}>(
-				'/search',
-				{ query, limit: 8 }
-			);
-			console.log('API response:', response);
-			results = response.items || [];
-			console.log('Results count:', results.length);
-			console.log('showResults:', showResults, 'results.length:', results.length);
+			const params = new URLSearchParams({ q: query, limit: '10' });
+			const response = await api.get<{
+				items: typeof uniqueNames;
+				total: number;
+				query: string;
+			}>(`/search/names?${params}`);
+
+			uniqueNames = response.items || [];
 		} catch (error: any) {
-			console.error('Error searching cards:', error);
+			console.error('Error searching card names:', error);
 			searchError = error?.error || error?.message || 'Error al buscar cartas';
-			results = [];
+			uniqueNames = [];
 		} finally {
-			loading = false;
+			loadingNames = false;
 		}
 	}
 
-	// Debounce: buscar 300ms después de que el usuario deja de escribir
+	// Step 2: When a name is selected, fetch all versions
+	async function selectCardName(cardName: string) {
+		selectedCardName = cardName;
+		query = cardName;
+		showNamesDropdown = false;
+		uniqueNames = [];
+		searchError = null;
+
+		// Now fetch versions
+		loadingVersions = true;
+		showVersionsDropdown = true;
+		versionsError = null;
+		versions = [];
+
+		try {
+			const params = new URLSearchParams({ name: cardName });
+			const response = await api.get<{
+				name: string;
+				total: number;
+				versions: typeof versions;
+			}>(`/search/versions?${params}`);
+
+			versions = response.versions || [];
+
+			// If only one version, auto-select it
+			if (versions.length === 1) {
+				selectVersion(versions[0]);
+			}
+		} catch (error: any) {
+			console.error('Error fetching card versions:', error);
+			versionsError = error?.error || error?.message || 'Error al obtener versiones';
+		} finally {
+			loadingVersions = false;
+		}
+	}
+
+	// Step 3: When a version is selected, call onCardSelect
+	function selectVersion(version: typeof versions[0]) {
+		showVersionsDropdown = false;
+		versions = [];
+		onCardSelect(version.id, selectedCardName);
+	}
+
+	// Debounce search
 	$effect(() => {
-		const currentQuery = query; // Capturar valor actual
+		const currentQuery = query;
 
-		console.log('Query changed:', currentQuery);
-
-		// Limpiar timeout anterior
 		if (timeoutHandle) {
 			clearTimeout(timeoutHandle);
 		}
 
-		// Solo buscar si hay 2+ caracteres
+		// If we have a selected name and query matches it, don't re-search
+		if (selectedCardName && currentQuery.toLowerCase() === selectedCardName.toLowerCase()) {
+			return;
+		}
+
+		// Clear selected name if query changes
+		if (selectedCardName && currentQuery.toLowerCase() !== selectedCardName.toLowerCase()) {
+			selectedCardName = '';
+			showVersionsDropdown = false;
+			versions = [];
+		}
+
 		if (currentQuery.length >= 2) {
 			timeoutHandle = setTimeout(() => {
-				searchCards();
+				searchUniqueNames();
 			}, 300);
 		} else {
-			// Limpiar resultados si hay menos de 2 caracteres
-			results = [];
-			showResults = false;
+			uniqueNames = [];
+			showNamesDropdown = false;
 			searchError = null;
 		}
 
-		// Cleanup al destruir el componente
 		return () => {
 			if (timeoutHandle) clearTimeout(timeoutHandle);
 		};
 	});
 
-	function selectCard(cardId: string, cardName: string) {
-		console.log('Card selected:', cardId, cardName);
-		query = cardName;
-		results = [];
-		showResults = false;
-		onCardSelect(cardId, cardName);
-	}
-
 	function handleKeydown(e: KeyboardEvent) {
-		if (!showResults || results.length === 0) return;
+		// Handle names dropdown
+		if (showNamesDropdown && uniqueNames.length > 0) {
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				selectedNameIndex = Math.min(selectedNameIndex + 1, uniqueNames.length - 1);
+			} else if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				selectedNameIndex = Math.max(selectedNameIndex - 1, -1);
+			} else if (e.key === 'Enter' && selectedNameIndex >= 0) {
+				e.preventDefault();
+				selectCardName(uniqueNames[selectedNameIndex].name);
+			} else if (e.key === 'Escape') {
+				showNamesDropdown = false;
+				uniqueNames = [];
+			}
+			return;
+		}
 
-		if (e.key === 'ArrowDown') {
-			e.preventDefault();
-			selectedIndex = Math.min(selectedIndex + 1, results.length - 1);
-		} else if (e.key === 'ArrowUp') {
-			e.preventDefault();
-			selectedIndex = Math.max(selectedIndex - 1, -1);
-		} else if (e.key === 'Enter' && selectedIndex >= 0) {
-			e.preventDefault();
-			const card = results[selectedIndex];
-			selectCard(card.id, card.name);
-		} else if (e.key === 'Escape') {
-			showResults = false;
-			results = [];
+		// Handle versions dropdown
+		if (showVersionsDropdown && versions.length > 0) {
+			if (e.key === 'Escape') {
+				showVersionsDropdown = false;
+				versions = [];
+			}
 		}
 	}
 
 	function clearInput() {
 		query = '';
-		results = [];
-		showResults = false;
+		uniqueNames = [];
+		showNamesDropdown = false;
 		searchError = null;
+		selectedCardName = '';
+		showVersionsDropdown = false;
+		versions = [];
+		versionsError = null;
 	}
 
-	function getSelectedIndex(index: number) {
-		return selectedIndex === index ? 'bg-surface-700' : '';
+	function formatPrice(price: number | null): string {
+		if (price === null) return '';
+		return `$${price.toFixed(2)}`;
 	}
 </script>
 
@@ -149,7 +221,7 @@
 				class="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-200 disabled:opacity-50"
 				aria-label="Limpiar búsqueda"
 			>
-				{#if loading}
+				{#if loadingNames || loadingVersions}
 					<Loader2 size={20} class="animate-spin" />
 				{:else}
 					✕
@@ -158,19 +230,26 @@
 		{/if}
 	</div>
 
-	<!-- Results Dropdown -->
-	{#if showResults && results.length > 0}
-		<div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-surface-600 bg-surface-900 shadow-xl">
-			{#each results as card, index (card.id)}
+	<!-- Names Dropdown (Step 1) -->
+	{#if showNamesDropdown && uniqueNames.length > 0}
+		<div class="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-surface-600 bg-surface-900 shadow-xl">
+			{#each uniqueNames as card, index (card.name)}
 				<button
-					onclick={() => selectCard(card.id, card.name)}
-					class="w-full px-4 py-3 text-left hover:bg-surface-700 focus:bg-surface-700 focus:outline-none {getSelectedIndex(index)}"
+					type="button"
+					onclick={() => selectCardName(card.name)}
+					class="w-full px-4 py-3 text-left hover:bg-surface-700 focus:bg-surface-700 focus:outline-none {selectedNameIndex === index ? 'bg-surface-700' : ''}"
 				>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-white">{card.name}</span>
 						<div class="flex items-center gap-2 text-surface-400">
-							{#if card.set_code}
-								<span class="text-xs uppercase">{card.set_code}</span>
+							{#if card.print_count > 1}
+								<span class="flex items-center gap-1 text-xs">
+									<Layers size={12} />
+									{card.print_count}
+								</span>
+							{/if}
+							{#if card.representative_set}
+								<span class="text-xs uppercase">{card.representative_set}</span>
 							{/if}
 							<ChevronRight size={16} />
 						</div>
@@ -178,16 +257,89 @@
 				</button>
 			{/each}
 		</div>
-	{:else if showResults && searchError}
-		<div class="absolute z-10 mt-1 w-full rounded-lg border border-red-600 bg-red-900/20 p-4 text-center shadow-xl">
-		<div class="flex items-center justify-center gap-2 text-red-400">
-			<AlertCircle size={16} />
-			<span class="text-sm">{searchError}</span>
+	{:else if showNamesDropdown && searchError}
+		<div class="absolute z-20 mt-1 w-full rounded-lg border border-red-600 bg-red-900/20 p-4 text-center shadow-xl">
+			<div class="flex items-center justify-center gap-2 text-red-400">
+				<AlertCircle size={16} />
+				<span class="text-sm">{searchError}</span>
+			</div>
 		</div>
-	</div>
-	{:else if showResults && query.length >= 2 && !loading}
-		<div class="absolute z-10 mt-1 w-full rounded-lg border border-surface-600 bg-surface-900 p-4 text-center text-surface-400 shadow-xl">
-		No se encontraron cartas
-	</div>
+	{:else if showNamesDropdown && query.length >= 2 && !loadingNames && uniqueNames.length === 0}
+		<div class="absolute z-20 mt-1 w-full rounded-lg border border-surface-600 bg-surface-900 p-4 text-center text-surface-400 shadow-xl">
+			No se encontraron cartas
+		</div>
+	{/if}
+
+	<!-- Versions Dropdown (Step 2) -->
+	{#if showVersionsDropdown && versions.length > 0}
+		<!-- Backdrop to close dropdown -->
+		<button
+			type="button"
+			class="fixed inset-0 z-20"
+			onclick={() => { showVersionsDropdown = false; }}
+			aria-label="Cerrar selector de versión"
+		></button>
+
+		<div class="absolute z-30 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-primary-500 bg-surface-900 shadow-xl">
+			<!-- Header -->
+			<div class="sticky top-0 bg-surface-800 px-4 py-2 border-b border-surface-700">
+				<p class="text-sm text-surface-300">
+					<span class="font-semibold text-white">{selectedCardName}</span>
+					<span class="text-surface-400"> - {versions.length} versiones</span>
+				</p>
+				<p class="text-xs text-surface-500">Selecciona el set específico</p>
+			</div>
+
+			<!-- Versions list -->
+			{#each versions as version (version.id)}
+				<button
+					type="button"
+					onclick={() => selectVersion(version)}
+					class="w-full px-4 py-3 text-left hover:bg-surface-700 focus:bg-surface-700 focus:outline-none border-b border-surface-800 last:border-b-0"
+				>
+					<div class="flex items-center justify-between gap-3">
+						<div class="flex-1 min-w-0">
+							<div class="flex items-center gap-2">
+								<span class="font-semibold text-white uppercase">{version.set_code}</span>
+								{#if version.rarity}
+									<span class="text-xs text-surface-400 capitalize">{version.rarity}</span>
+								{/if}
+							</div>
+							{#if version.set_name}
+								<p class="text-sm text-surface-400 truncate">{version.set_name}</p>
+							{/if}
+							<p class="text-xs text-surface-500">#{version.collector_number}</p>
+						</div>
+						<div class="text-right flex-shrink-0">
+							{#if version.price_usd}
+								<p class="text-sm text-green-400">{formatPrice(version.price_usd)}</p>
+							{:else if version.price_usd_foil}
+								<p class="text-sm text-green-400">{formatPrice(version.price_usd_foil)} (foil)</p>
+							{:else}
+								<p class="text-xs text-surface-500">Sin precio</p>
+							{/if}
+							{#if version.released_at}
+								<p class="text-xs text-surface-500">{version.released_at.slice(0, 4)}</p>
+							{/if}
+						</div>
+						<ChevronDown size={16} class="text-surface-400 flex-shrink-0 -rotate-90" />
+					</div>
+				</button>
+			{/each}
+		</div>
+	{:else if showVersionsDropdown && versionsError}
+		<div class="absolute z-20 mt-1 w-full rounded-lg border border-red-600 bg-red-900/20 p-4 text-center shadow-xl">
+			<div class="flex items-center justify-center gap-2 text-red-400">
+				<AlertCircle size={16} />
+				<span class="text-sm">{versionsError}</span>
+			</div>
+		</div>
+	{:else if showVersionsDropdown && loadingVersions}
+		<div class="absolute z-20 mt-1 w-full rounded-lg border border-primary-500 bg-surface-900 p-4 shadow-xl">
+			<div class="flex items-center justify-center gap-2 text-surface-300">
+				<Loader2 size={16} class="animate-spin" />
+				<span class="text-sm">Cargando versiones...</span>
+			</div>
+		</div>
 	{/if}
 </div>
