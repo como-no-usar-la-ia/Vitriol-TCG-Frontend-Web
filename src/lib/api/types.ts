@@ -61,6 +61,9 @@ export interface LibraryItem {
 	is_foil: boolean;
 	location_id: string | null;
 	location_name: string | null;
+	deck_id: string | null;
+	deck_name: string | null;
+	deck_location_name: string | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -72,6 +75,7 @@ export interface AddLibraryItemRequest {
 	language?: string; // Default: "en"
 	is_foil?: boolean; // Default: false
 	location_id?: string | null; // Optional: location UUID
+	deck_id?: string | null; // Optional: deck UUID (mutually exclusive with location_id)
 }
 
 export interface UpdateLibraryItemRequest {
@@ -80,6 +84,7 @@ export interface UpdateLibraryItemRequest {
 	language?: string | null;
 	is_foil?: boolean;
 	location_id?: string | null;
+	deck_id?: string | null; // Optional: deck UUID (mutually exclusive with location_id)
 }
 
 export interface LibraryItemListResponse {
@@ -142,4 +147,75 @@ export interface ApiError {
 	error: string;
 	code: string;
 	details?: string;
+}
+
+// Deck types
+
+export interface Game {
+	id: string;
+	code: string;
+	name: string;
+	is_active: boolean;
+}
+
+export interface GameFormat {
+	id: string;
+	game_id: string;
+	code: string;
+	name: string;
+	is_active: boolean;
+}
+
+export interface GameListResponse {
+	items: Game[];
+}
+
+export interface FormatListResponse {
+	items: GameFormat[];
+}
+
+export interface Deck {
+	id: string;
+	name: string;
+	game_id: string;
+	format_id: string | null;
+	description: string | null;
+	location_id: string | null;
+	commander_id: string | null;
+	card_count: number;
+	is_archived: boolean;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface CreateDeckRequest {
+	name: string;
+	game_id: string;
+	format_id?: string | null;
+	description?: string | null;
+	location_id?: string | null;
+	commander_id?: string | null;
+}
+
+export interface UpdateDeckRequest {
+	name?: string;
+	description?: string | null;
+	location_id?: string | null;
+	format_id?: string | null;
+	is_archived?: boolean;
+}
+
+export interface DeckListResponse {
+	items: Deck[];
+	total: number;
+}
+
+export interface DeckStats {
+	deck_id: string;
+	name: string;
+	card_count: number;
+	item_count: number;
+	actual_card_count: number;
+	location_id: string | null;
+	is_archived: boolean;
 }

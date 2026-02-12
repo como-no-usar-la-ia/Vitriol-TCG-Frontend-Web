@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import { House, Library, Search, MapPin, User } from 'lucide-svelte';
+	import { House, Library, Search, MapPin, User, Layers } from 'lucide-svelte';
 
 	const tabs = [
 		{ href: '/', label: 'Inicio', icon: House },
 		{ href: '/collection', label: 'Coleccion', icon: Library },
+		{ href: '/decks', label: 'Mazos', icon: Layers },
 		{ href: '/search', label: 'Buscar', icon: Search },
 		{ href: '/locations', label: 'Contenedores', icon: MapPin },
 		{ href: '/profile', label: 'Perfil', icon: User }

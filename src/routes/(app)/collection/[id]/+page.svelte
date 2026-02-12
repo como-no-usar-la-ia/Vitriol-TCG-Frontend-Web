@@ -3,12 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { libraryStore, libraryLocations } from '$lib/stores/library';
+	import { deckStore, activeDecks } from '$lib/stores/deck';
 	import { toasts } from '$lib/stores/ui';
 	import ItemFormModal from '$lib/components/collection/ItemFormModal.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
 	import ConditionBadge from '$lib/components/collection/ConditionBadge.svelte';
-	import { ArrowLeft, Edit, Trash2, Sparkles, MapPin } from 'lucide-svelte';
+	import { ArrowLeft, Edit, Trash2, Sparkles, MapPin, Layers } from 'lucide-svelte';
 	import type { LibraryItem, UpdateLibraryItemRequest } from '$lib/api/types';
 
 	let item = $state<LibraryItem | null>(null);
@@ -28,6 +29,7 @@
 
 		try {
 			await libraryStore.fetchLocations();
+			await deckStore.fetchDecks();
 			item = await libraryStore.getItem(itemId);
 		} catch (error: any) {
 			toasts.error('Error al cargar el item');
@@ -120,11 +122,17 @@
 					<div>
 						<p class="text-sm text-surface-400">Ubicación</p>
 						<p class="flex items-center gap-1 text-lg text-white">
-							{#if item.location_name}
+							{#if item.deck_name}
+								<Layers size={18} />
+								{item.deck_name}
+								{#if item.deck_location_name}
+									<span class="text-surface-500">({item.deck_location_name})</span>
+								{/if}
+							{:else if item.location_name}
 								<MapPin size={18} />
 								{item.location_name}
 							{:else}
-								<span class="text-surface-500">Sin ubicación</span>
+								<span class="text-surface-500">Sin asignar</span>
 							{/if}
 						</p>
 					</div>
@@ -165,6 +173,7 @@
 		mode="edit"
 		{item}
 		locations={$libraryLocations}
+		decks={$activeDecks}
 		onSubmit={handleUpdate}
 		onCancel={() => (showEditModal = false)}
 	/>

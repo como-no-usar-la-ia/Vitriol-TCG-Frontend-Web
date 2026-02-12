@@ -11,6 +11,7 @@
 		libraryLocations,
 		libraryLoading
 	} from '$lib/stores/library';
+	import { deckStore, activeDecks } from '$lib/stores/deck';
 	import { toasts } from '$lib/stores/ui';
 	import { getErrorType, getErrorMessage } from '$lib/api/client';
 	import ItemCard from '$lib/components/collection/ItemCard.svelte';
@@ -38,6 +39,7 @@
 			await libraryStore.fetchItems();
 			await libraryStore.fetchStats();
 			await libraryStore.fetchLocations();
+			await deckStore.fetchDecks();
 		} catch (error) {
 			loadError = error;
 		}
@@ -210,6 +212,7 @@
 	bind:open={showAddModal}
 	mode="add"
 	locations={$libraryLocations}
+	decks={$activeDecks}
 	onSubmit={handleAddItem}
 	onCancel={() => (showAddModal = false)}
 />

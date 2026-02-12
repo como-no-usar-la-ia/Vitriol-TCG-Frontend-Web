@@ -3,16 +3,19 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { libraryStore, libraryLocations } from '$lib/stores/library';
+	import { deckStore } from '$lib/stores/deck';
 	import { toasts } from '$lib/stores/ui';
 	import LocationFormModal from '$lib/components/location/LocationFormModal.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
 	import ItemCard from '$lib/components/collection/ItemCard.svelte';
-	import { ArrowLeft, Edit, Trash2, Package } from 'lucide-svelte';
-	import type { Location, UpdateLocationRequest } from '$lib/api/types';
+	import DeckCard from '$lib/components/deck/DeckCard.svelte';
+	import { ArrowLeft, Edit, Trash2, Package, Layers } from 'lucide-svelte';
+	import type { Location, UpdateLocationRequest, Deck } from '$lib/api/types';
 
 	let location = $state<Location | null>(null);
 	let items = $state<Array<any>>([]);
+	let decks = $state<Deck[]>([]);
 	let itemsTotal = $state(0);
 	let loading = $state(true);
 	let loadingItems = $state(true);
@@ -48,9 +51,14 @@
 	async function loadItems() {
 		loadingItems = true;
 		try {
-			const response = await libraryStore.getLocationItems(locationId);
-			items = response.items;
-			itemsTotal = response.total;
+			// Cargar cartas y mazos en paralelo
+			const [itemsResponse, decksResponse] = await Promise.all([
+				libraryStore.getLocationItems(locationId),
+				deckStore.fetchDecksByLocation(locationId)
+			]);
+			items = itemsResponse.items;
+			itemsTotal = itemsResponse.total;
+			decks = decksResponse;
 		} catch (error: any) {
 			toasts.error(error.error || 'Error al cargar items');
 		} finally {
@@ -158,29 +166,29 @@
 				<!-- Info -->
 				<div class="mt-4 grid gap-4 border-t border-surface-700 pt-4 sm:grid-cols-3">
 					<div>
-						<p class="text-sm text-surface-400">Items</p>
+						<p class="text-sm text-surface-400">Cartas</p>
 						<p class="text-lg font-semibold text-white">{location.item_count}</p>
+					</div>
+					<div>
+						<p class="text-sm text-surface-400">Mazos</p>
+						<p class="text-lg font-semibold text-white">{decks.length}</p>
 					</div>
 					<div>
 						<p class="text-sm text-surface-400">Creada</p>
 						<p class="text-lg text-white">{formatDate(location.created_at)}</p>
-					</div>
-					<div>
-						<p class="text-sm text-surface-400">ID</p>
-						<p class="font-mono text-lg text-surface-500">{location.id.slice(0, 8)}...</p>
 					</div>
 				</div>
 			</div>
 
 			<!-- Items en el contenedor -->
 			<div class="rounded-xl border border-surface-600 bg-surface-800 p-6">
-				<h2 class="mb-4 text-xl font-bold text-white">Items en este contenedor</h2>
+				<h2 class="mb-4 text-xl font-bold text-white">Contenido</h2>
 
 				{#if loadingItems}
 					<div class="flex justify-center py-12">
 						<LoadingSpinner size={32} />
 					</div>
-				{:else if items.length === 0}
+				{:else if items.length === 0 && decks.length === 0}
 					<div class="flex flex-col items-center justify-center gap-4 py-12 text-center">
 						<Package size={48} class="text-surface-500" />
 						<div>
@@ -189,16 +197,46 @@
 						</div>
 					</div>
 				{:else}
-					<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{#each items as item (item.id)}
-							<ItemCard {item} onClick={() => goto(`/collection/${item.id}`)} />
-						{/each}
-					</div>
+					<!-- Mazos -->
+					{#if decks.length > 0}
+						<div class="mb-6">
+							<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-surface-400">
+								<Layers size={16} />
+								Mazos ({decks.length})
+							</h3>
+							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								{#each decks as deck (deck.id)}
+									<DeckCard
+										{deck}
+										locations={[location!]}
+										onClick={() => goto(`/decks/${deck.id}`)}
+									/>
+								{/each}
+							</div>
+						</div>
+					{/if}
 
-					{#if itemsTotal > items.length}
-						<p class="mt-4 text-center text-sm text-surface-400">
-							Mostrando {items.length} de {itemsTotal} items
-						</p>
+					<!-- Cartas -->
+					{#if items.length > 0}
+						<div>
+							{#if decks.length > 0}
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-surface-400">
+									<Package size={16} />
+									Cartas ({itemsTotal})
+								</h3>
+							{/if}
+							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								{#each items as item (item.id)}
+									<ItemCard {item} onClick={() => goto(`/collection/${item.id}`)} />
+								{/each}
+							</div>
+
+							{#if itemsTotal > items.length}
+								<p class="mt-4 text-center text-sm text-surface-400">
+									Mostrando {items.length} de {itemsTotal} cartas
+								</p>
+							{/if}
+						</div>
 					{/if}
 				{/if}
 			</div>

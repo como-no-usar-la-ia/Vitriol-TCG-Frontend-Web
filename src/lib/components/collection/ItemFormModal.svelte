@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { X, Check } from 'lucide-svelte';
+	import { X, Check, MapPin, Layers } from 'lucide-svelte';
 	import type {
 		LibraryItem,
 		Location,
+		Deck,
 		AddLibraryItemRequest,
 		UpdateLibraryItemRequest
 	} from '$lib/api/types';
@@ -13,11 +14,12 @@
 		mode: 'add' | 'edit';
 		item?: LibraryItem | null;
 		locations: Location[];
+		decks?: Deck[];
 		onSubmit: (data: AddLibraryItemRequest | UpdateLibraryItemRequest) => Promise<void>;
 		onCancel: () => void;
 	}
 
-	let { open = $bindable(false), mode, item, locations, onSubmit, onCancel }: Props = $props();
+	let { open = $bindable(false), mode, item, locations, decks = [], onSubmit, onCancel }: Props = $props();
 
 	// Form state
 	let catalogCardId = $state('');
@@ -26,30 +28,75 @@
 	let condition = $state('near_mint');
 	let language = $state('en');
 	let isFoil = $state(false);
+	let placementType = $state<'location' | 'deck' | 'none'>('none');
 	let locationId = $state<string>('');
+	let deckId = $state<string>('');
 	let loading = $state(false);
 	let errors = $state<Record<string, string>>({});
 
-	// Rellenar form en modo edit
+	// Variable NO reactiva para rastrear inicialización
+	let lastOpenState = false;
+
+	// Inicializar form cuando se abre el modal
 	$effect(() => {
-		if (mode === 'edit' && item) {
-			quantity = item.quantity;
-			condition = item.condition || 'near_mint';
-			language = item.language || 'en';
-			isFoil = item.is_foil;
-			locationId = item.location_id || '';
-		} else {
-			// Reset en modo add
-			catalogCardId = '';
-			selectedCardName = '';
-			quantity = 1;
-			condition = 'near_mint';
-			language = 'en';
-			isFoil = false;
-			locationId = '';
+		// Solo ejecutar cuando open cambia de false a true
+		if (open && !lastOpenState) {
+			if (mode === 'edit' && item) {
+				console.log('[ItemFormModal] Initializing edit mode with item:', item);
+				quantity = item.quantity;
+				condition = item.condition || 'near_mint';
+				language = item.language || 'en';
+				isFoil = item.is_foil;
+				locationId = item.location_id || '';
+				deckId = item.deck_id || '';
+				console.log('[ItemFormModal] locationId:', locationId, 'deckId:', deckId);
+				if (locationId) {
+					placementType = 'location';
+				} else if (deckId) {
+					placementType = 'deck';
+				} else {
+					placementType = 'none';
+				}
+				console.log('[ItemFormModal] placementType set to:', placementType);
+			} else {
+				// Reset en modo add
+				catalogCardId = '';
+				selectedCardName = '';
+				quantity = 1;
+				condition = 'near_mint';
+				language = 'en';
+				isFoil = false;
+				placementType = 'none';
+				locationId = '';
+				deckId = '';
+			}
+			errors = {};
 		}
-		errors = {};
+		lastOpenState = open;
 	});
+
+	// Derived classes for placement buttons
+	let noneBtnClass = $derived(
+		`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors disabled:opacity-50 ${
+			placementType === 'none'
+				? 'border-primary-500 bg-primary-500/20 text-primary-400'
+				: 'border-surface-600 bg-surface-800 text-surface-300'
+		}`
+	);
+	let locationBtnClass = $derived(
+		`flex items-center justify-center gap-1 flex-1 rounded-lg border px-3 py-2 text-sm transition-colors disabled:opacity-50 ${
+			placementType === 'location'
+				? 'border-primary-500 bg-primary-500/20 text-primary-400'
+				: 'border-surface-600 bg-surface-800 text-surface-300'
+		}`
+	);
+	let deckBtnClass = $derived(
+		`flex items-center justify-center gap-1 flex-1 rounded-lg border px-3 py-2 text-sm transition-colors disabled:opacity-50 ${
+			placementType === 'deck'
+				? 'border-primary-500 bg-primary-500/20 text-primary-400'
+				: 'border-surface-600 bg-surface-800 text-surface-300'
+		}`
+	);
 
 	function handleCardSelect(cardId: string, cardName: string) {
 		catalogCardId = cardId;
@@ -60,6 +107,12 @@
 	function clearCardSelection() {
 		catalogCardId = '';
 		selectedCardName = '';
+	}
+
+	function handlePlacementTypeChange(type: 'location' | 'deck' | 'none') {
+		placementType = type;
+		if (type !== 'location') locationId = '';
+		if (type !== 'deck') deckId = '';
 	}
 
 	async function handleSubmit(e: Event) {
@@ -91,7 +144,8 @@
 					condition,
 					language,
 					is_foil: isFoil,
-					location_id: locationId || undefined
+					location_id: placementType === 'location' ? locationId || undefined : undefined,
+					deck_id: placementType === 'deck' ? deckId || undefined : undefined
 				};
 				await onSubmit(data);
 			} else {
@@ -100,7 +154,8 @@
 					condition,
 					language,
 					is_foil: isFoil,
-					location_id: locationId || undefined
+					location_id: placementType === 'location' ? locationId || null : null,
+					deck_id: placementType === 'deck' ? deckId || null : null
 				};
 				await onSubmit(data);
 			}
@@ -253,20 +308,65 @@
 					<label for="is-foil" class="text-sm text-surface-300">Es foil</label>
 				</div>
 
-				<!-- location_id -->
+				<!-- Placement: Location or Deck -->
 				<div>
-					<label for="item-location" class="mb-1 block text-sm text-surface-300">Ubicación</label>
-					<select
-						id="item-location"
-						bind:value={locationId}
-						disabled={loading}
-						class="w-full rounded-lg border border-surface-600 bg-surface-800 px-4 py-2 text-white disabled:opacity-50"
-					>
-						<option value="">Sin ubicación</option>
-						{#each locations as loc}
-							<option value={loc.id}>{loc.name}</option>
-						{/each}
-					</select>
+					<label class="mb-2 block text-sm text-surface-300">Ubicar en</label>
+					<div class="mb-2 flex gap-2">
+						<button
+							type="button"
+							onclick={() => handlePlacementTypeChange('none')}
+							disabled={loading}
+							class={noneBtnClass}
+						>
+							Sin asignar
+						</button>
+						<button
+							type="button"
+							onclick={() => handlePlacementTypeChange('location')}
+							disabled={loading || locations.length === 0}
+							class={locationBtnClass}
+						>
+							<MapPin size={14} />
+							Contenedor
+						</button>
+						<button
+							type="button"
+							onclick={() => handlePlacementTypeChange('deck')}
+							disabled={loading || decks.length === 0}
+							class={deckBtnClass}
+						>
+							<Layers size={14} />
+							Mazo
+						</button>
+					</div>
+
+					<!-- Location selector -->
+					{#if placementType === 'location'}
+						<select
+							bind:value={locationId}
+							disabled={loading}
+							class="w-full rounded-lg border border-surface-600 bg-surface-800 px-4 py-2 text-white disabled:opacity-50"
+						>
+							<option value="">Seleccionar ubicación</option>
+							{#each locations as loc}
+								<option value={loc.id}>{loc.name}</option>
+							{/each}
+						</select>
+					{/if}
+
+					<!-- Deck selector -->
+					{#if placementType === 'deck'}
+						<select
+							bind:value={deckId}
+							disabled={loading}
+							class="w-full rounded-lg border border-surface-600 bg-surface-800 px-4 py-2 text-white disabled:opacity-50"
+						>
+							<option value="">Seleccionar mazo</option>
+							{#each decks as deck}
+								<option value={deck.id}>{deck.name}</option>
+							{/each}
+						</select>
+					{/if}
 				</div>
 
 				<!-- Actions -->

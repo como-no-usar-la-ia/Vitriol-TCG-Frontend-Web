@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { LibraryItem } from '$lib/api/types';
-	import { Sparkles, MapPin } from 'lucide-svelte';
+	import { Sparkles, MapPin, Layers } from 'lucide-svelte';
 	import ConditionBadge from './ConditionBadge.svelte';
 	import QuantitySelector from './QuantitySelector.svelte';
 
@@ -54,7 +54,15 @@
 			</div>
 		</div>
 		<p>Condición: <ConditionBadge condition={item.condition} size="sm" /></p>
-		{#if item.location_name}
+		{#if item.deck_name}
+			<p class="flex items-center gap-1">
+				<Layers size={14} />
+				{item.deck_name}
+				{#if item.deck_location_name}
+					<span class="text-surface-500">({item.deck_location_name})</span>
+				{/if}
+			</p>
+		{:else if item.location_name}
 			<p class="flex items-center gap-1">
 				<MapPin size={14} />
 				{item.location_name}
