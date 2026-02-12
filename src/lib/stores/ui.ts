@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { haptics } from '$lib/utils/haptics';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -43,6 +44,12 @@ function createUIStore() {
 				...state,
 				toasts: [...state.toasts, toast]
 			}));
+
+			// Trigger haptic feedback based on toast type
+			if (type === 'success') haptics.success();
+			else if (type === 'error') haptics.error();
+			else if (type === 'warning') haptics.warning();
+			// info doesn't vibrate (too noisy)
 
 			if (duration > 0) {
 				setTimeout(() => {
@@ -95,6 +102,9 @@ export const showWarning = (message: string, duration?: number) =>
 
 export const showInfo = (message: string, duration?: number) =>
 	uiStore.addToast('info', message, duration);
+
+// Re-export haptics for convenience
+export { haptics, hapticPatterns } from '$lib/utils/haptics';
 
 // Legacy compatibility (mantiene compatibilidad con código existente)
 export const toasts = {
