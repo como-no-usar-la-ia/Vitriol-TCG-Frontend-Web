@@ -299,16 +299,20 @@
 				>
 					<div class="flex items-center justify-between gap-3">
 						<div class="flex-1 min-w-0">
-							<div class="flex items-center gap-2">
-								<span class="font-semibold text-white uppercase">{version.set_code}</span>
-								{#if version.rarity}
-									<span class="text-xs text-surface-400 capitalize">{version.rarity}</span>
+							<p class="font-semibold text-white truncate">
+								{#if version.set_name && version.set_name !== version.set_code}
+									{version.set_name}
+									<span class="ml-2 text-xs font-normal text-surface-500 uppercase">({version.set_code})</span>
+								{:else}
+									<span class="uppercase">{version.set_code}</span>
 								{/if}
+							</p>
+							<div class="flex items-center gap-2 text-xs text-surface-400">
+								{#if version.rarity}
+									<span class="capitalize">{version.rarity}</span>
+								{/if}
+								<span>#{version.collector_number}</span>
 							</div>
-							{#if version.set_name}
-								<p class="text-sm text-surface-400 truncate">{version.set_name}</p>
-							{/if}
-							<p class="text-xs text-surface-500">#{version.collector_number}</p>
 						</div>
 						<div class="text-right flex-shrink-0">
 							{#if version.price_usd}

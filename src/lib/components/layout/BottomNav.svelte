@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import { House, Library, Search, MapPin, User, Layers } from 'lucide-svelte';
+	import { Library, Camera, User } from 'lucide-svelte';
 
 	const tabs = [
-		{ href: '/', label: 'Inicio', icon: House },
 		{ href: '/collection', label: 'Coleccion', icon: Library },
-		{ href: '/decks', label: 'Mazos', icon: Layers },
-		{ href: '/search', label: 'Buscar', icon: Search },
-		{ href: '/locations', label: 'Contenedores', icon: MapPin },
+		{ href: '/search', label: 'Scan', icon: Camera }, // TODO: Fase 6 - cambiar a /scan
 		{ href: '/profile', label: 'Perfil', icon: User }
 	];
 
@@ -29,8 +26,8 @@
 				? 'text-primary-500'
 				: 'text-surface-400 hover:text-surface-200'}"
 		>
-			<tab.icon size={22} />
-			<span class="text-xs">{tab.label}</span>
+			<tab.icon size={24} />
+			<span class="text-xs font-medium">{tab.label}</span>
 		</a>
 	{/each}
 </nav>

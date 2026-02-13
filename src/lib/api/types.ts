@@ -55,6 +55,7 @@ export interface LibraryItem {
 	id: string;
 	catalog_card_id: string;
 	card_name: string;
+	image_uri: string | null;
 	quantity: number;
 	condition: string | null;
 	language: string | null;

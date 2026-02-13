@@ -9,7 +9,7 @@
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
 	import ConditionBadge from '$lib/components/collection/ConditionBadge.svelte';
-	import { ArrowLeft, Edit, Trash2, Sparkles, MapPin, Layers } from 'lucide-svelte';
+	import { ArrowLeft, Edit, Trash2, Sparkles, MapPin, Layers, ImageOff } from 'lucide-svelte';
 	import type { LibraryItem, UpdateLibraryItemRequest } from '$lib/api/types';
 
 	let item = $state<LibraryItem | null>(null);
@@ -17,6 +17,7 @@
 	let showEditModal = $state(false);
 	let showDeleteModal = $state(false);
 	let deleting = $state(false);
+	let imageError = $state(false);
 
 	const itemId = $page.params.id;
 
@@ -90,6 +91,22 @@
 		</button>
 
 		<div class="mx-auto max-w-2xl space-y-6">
+			<!-- Card Image -->
+			{#if item.image_uri && !imageError}
+				<div class="overflow-hidden rounded-xl border border-surface-600 bg-surface-800">
+					<img
+						src={item.image_uri}
+						alt={item.card_name}
+						class="w-full object-contain"
+						onerror={() => imageError = true}
+					/>
+				</div>
+			{:else}
+				<div class="flex h-48 items-center justify-center rounded-xl border border-surface-600 bg-surface-800">
+					<ImageOff size={48} class="text-surface-500" />
+				</div>
+			{/if}
+
 			<!-- Header -->
 			<div class="rounded-xl border border-surface-600 bg-surface-800 p-6">
 				<div class="mb-4 flex items-start justify-between gap-4">
@@ -139,8 +156,7 @@
 				</div>
 
 				<div class="mt-6 border-t border-surface-700 pt-4 text-sm text-surface-400">
-					<p>Catalog ID: <span class="font-mono">{item.catalog_card_id}</span></p>
-					<p class="mt-1">Agregado: {formatDate(item.created_at)}</p>
+					<p>Agregado: {formatDate(item.created_at)}</p>
 					<p class="mt-1">Actualizado: {formatDate(item.updated_at)}</p>
 				</div>
 			</div>
