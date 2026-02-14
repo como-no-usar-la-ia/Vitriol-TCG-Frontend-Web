@@ -48,8 +48,9 @@
 
 	async function loadLocations() {
 		try {
-			const response = await api.get<{ items: Location[] }>('/library/locations');
-			locations = response.items || [];
+			// Backend returns array directly, not wrapped in { items: [] }
+			const data = await api.get<Location[]>('/library/locations');
+			locations = data || [];
 		} catch (error) {
 			console.error('[Scan] Error loading locations:', error);
 		}
@@ -57,7 +58,8 @@
 
 	async function loadDecks() {
 		try {
-			const response = await api.get<{ items: Deck[] }>('/library/decks');
+			// Backend returns DeckListResponse with { items: [], total: number }
+			const response = await api.get<{ items: Deck[] }>('/decks');
 			decks = response.items || [];
 		} catch (error) {
 			console.error('[Scan] Error loading decks:', error);
