@@ -1,7 +1,8 @@
 import type { ApiError } from './types';
+import { config } from '$lib/config';
 
-// Con server.url en Capacitor, la app carga desde Vite y usa el proxy automáticamente
-const BASE_URL = '/api/v1';
+// Use configured API URL (from environment or default)
+const BASE_URL = config.apiUrl;
 
 let accessToken: string | null = null;
 let __REDACTADO_REFRESH_TOKEN__: string | null = null;
@@ -89,11 +90,19 @@ async function request<T>(
 	retry = true
 ): Promise<T> {
 	const headers: Record<string, string> = {
-		'Content-Type': 'application/json'
+		'Content-Type': 'application/json',
+		'ngrok-skip-browser-warning': 'true'
 	};
 	if (accessToken) {
 		headers['Authorization'] = `Bearer ${accessToken}`;
 	}
+
+	// Debug: log request details
+	console.log(`[API] ${method} ${path}`, {
+		hasToken: !!accessToken,
+		tokenLength: accessToken?.length,
+		origin: typeof window !== 'undefined' ? window.location.origin : 'unknown'
+	});
 
 	const res = await fetch(`${BASE_URL}${path}`, {
 		method,

@@ -1,0 +1,76 @@
+/**
+ * OCR API client for text extraction from card images.
+ *
+ * Uses the backend OCR service (RapidOCR) instead of client-side Tesseract.js
+ * for better performance on mobile devices.
+ */
+
+import { api } from './client';
+
+export interface OCRTextCandidate {
+	text: string;
+	confidence: number;
+	bbox?: number[];
+}
+
+export interface OCRResponse {
+	text: string;
+	confidence: number;
+	processing_time_ms: number;
+	candidates: OCRTextCandidate[];
+	region_used: string;
+	image_dimensions?: [number, number];
+}
+
+export interface OCRError {
+	error: string;
+	message: string;
+	detail?: string;
+}
+
+/**
+ * Extract text from a card image using the backend OCR service.
+ *
+ * @param imageBase64 - Base64-encoded image data URL (data:image/jpeg;base64,...)
+ * @param region - Region to focus on: "top" (card name), "full", or "auto"
+ * @returns OCR response with extracted text and candidates
+ * @throws Error if the request fails
+ */
+export async function extractText(
+	imageBase64: string,
+	region: 'top' | 'full' | 'auto' = 'top'
+): Promise<OCRResponse> {
+	try {
+		const response = await api.post<OCRResponse>('/ocr/extract', {
+			image: imageBase64,
+			region
+		});
+		return response;
+	} catch (error: any) {
+		console.error('[OCR API] Error extracting text:', error);
+
+		// Parse error details if available
+		const errorMessage = error?.detail || error?.message || 'Error al procesar la imagen';
+		throw new Error(errorMessage);
+	}
+}
+
+/**
+ * Check if the OCR service is available.
+ *
+ * @returns true if the service is healthy
+ */
+export async function checkOCRHealth(): Promise<boolean> {
+	try {
+		await api.get('/ocr/health');
+		return true;
+	} catch (error) {
+		console.error('[OCR API] Health check failed:', error);
+		return false;
+	}
+}
+
+export const ocrApi = {
+	extractText,
+	checkHealth: checkOCRHealth
+};

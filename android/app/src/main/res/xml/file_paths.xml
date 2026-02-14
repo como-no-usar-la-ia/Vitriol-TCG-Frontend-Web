@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <!-- External storage for camera photos -->
+    <external-path name="external" path="." />
+    <external-path name="external_files" path="Android/data/com.mtcg.collection/files" />
+
+    <!-- Cache directory -->
+    <cache-path name="cache" path="." />
+    <external-cache-path name="external_cache" path="." />
+
+    <!-- Internal files -->
+    <files-path name="files" path="." />
+
+    <!-- For camera captures -->
+    <external-files-path name="camera_images" path="Pictures" />
+    <external-files-path name="camera" path="DCIM" />
 </paths>

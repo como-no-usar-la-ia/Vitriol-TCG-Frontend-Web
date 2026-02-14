@@ -5,15 +5,16 @@ const config: CapacitorConfig = {
 	appName: 'MTCG Collection',
 	webDir: 'build',
 	android: {
-		allowMixedContent: true // Permite HTTP en desarrollo
+		allowMixedContent: true
 	},
 	server: {
-		androidScheme: 'https',
-		// Para desarrollo: localhost + ADB reverse port forwarding
-		// Dispositivo físico: adb reverse tcp:5173 tcp:5173
-		// Emulador: cambiar a http://10.0.2.2:5173
-		url: 'http://localhost:5173',
-		cleartext: true
+		androidScheme: 'https'
+		// NOTA: Para desarrollo con live reload, descomenta:
+		// url: 'http://localhost:5173',
+		// cleartext: true
+	},
+	plugins: {
+		Camera: {}
 	}
 };
 

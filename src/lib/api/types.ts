@@ -220,3 +220,37 @@ export interface DeckStats {
 	location_id: string | null;
 	is_archived: boolean;
 }
+
+// Card search types (for scan feature)
+
+export interface CardSearchResult {
+	name: string;
+	print_count: number;
+	representative_id: string;
+	representative_set: string | null;
+	image_uri: string | null;
+}
+
+export interface CardSearchNamesResponse {
+	items: CardSearchResult[];
+	total: number;
+	query: string;
+}
+
+export interface CardVersion {
+	id: string;
+	set_code: string;
+	set_name: string | null;
+	collector_number: string;
+	rarity: string | null;
+	released_at: string | null;
+	image_uri: string | null;
+	price_usd: number | null;
+	price_usd_foil: number | null;
+}
+
+export interface CardVersionsResponse {
+	name: string;
+	total: number;
+	versions: CardVersion[];
+}

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { authStore, currentUser } from '$lib/stores/auth';
 	import { toasts } from '$lib/stores/ui';
-	import { LogOut, KeyRound } from 'lucide-svelte';
+	import { LogOut, KeyRound, Bug } from 'lucide-svelte';
 
 	let loggingOut = $state(false);
 
@@ -72,6 +72,14 @@
 
 			<!-- Actions -->
 			<div class="space-y-3">
+				<a
+					href="/test-auth"
+					class="flex w-full items-center gap-3 rounded-xl bg-surface-800 px-5 py-4 text-left text-yellow-400 hover:bg-surface-700"
+				>
+					<Bug size={20} />
+					<span>Debug Auth</span>
+				</a>
+
 				<button
 					disabled
 					class="flex w-full items-center gap-3 rounded-xl bg-surface-800 px-5 py-4 text-left text-surface-400 cursor-not-allowed opacity-60"

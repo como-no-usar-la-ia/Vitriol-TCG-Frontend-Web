@@ -4,7 +4,7 @@
 
 	const tabs = [
 		{ href: '/collection', label: 'Coleccion', icon: Library },
-		{ href: '/search', label: 'Scan', icon: Camera }, // TODO: Fase 6 - cambiar a /scan
+		{ href: '/scan', label: 'Scan', icon: Camera },
 		{ href: '/profile', label: 'Perfil', icon: User }
 	];
 

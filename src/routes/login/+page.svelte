@@ -18,8 +18,10 @@
 			await authStore.login(email, password);
 			goto('/');
 		} catch (err) {
+			console.error('Login error:', err);
 			const apiErr = err as ApiError;
-			toasts.error(apiErr.error || 'Error al iniciar sesion');
+			const errorMsg = apiErr.error || (err instanceof Error ? err.message : 'Error al iniciar sesion');
+			toasts.error(errorMsg);
 		} finally {
 			loading = false;
 		}

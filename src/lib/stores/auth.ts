@@ -36,8 +36,27 @@ export const authStore = {
 		localStorage.setItem('mtcg_access_token', tokens.access_token);
 		localStorage.setItem('mtcg_refresh_token', tokens.refresh_token);
 
-		const user = await api.get<UserResponse>('/auth/me');
-		localStorage.setItem('mtcg_user', JSON.stringify(user));
+		// Try to get user info, but don't fail login if this fails
+		let user: UserResponse | null = null;
+		try {
+			user = await api.get<UserResponse>('/auth/me');
+			localStorage.setItem('mtcg_user', JSON.stringify(user));
+		} catch (e) {
+			console.error('Failed to fetch user info after login:', e);
+			// Create minimal user object from token data
+			user = {
+				id: '',
+				user_id: '',
+				tenant_id: '',
+				email: email,
+				full_name: null,
+				role: 'user',
+				is_active: true,
+				is_verified: false,
+				created_at: new Date().toISOString(),
+				last_login_at: null
+			};
+		}
 
 		store.set({
 			user,

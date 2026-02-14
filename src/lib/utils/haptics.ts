@@ -141,7 +141,7 @@ export const haptics = {
 	async vibrate(duration: number = 50): Promise<void> {
 		if (!isHapticsAvailable()) return;
 		try {
-			await Haptics.vibrate(duration);
+			await Haptics.vibrate({ duration });
 		} catch {
 			// Not supported on all platforms
 		}
@@ -176,6 +176,18 @@ export const hapticPatterns = {
 
 	/** Card scan failed (OCR error, not found, etc.) */
 	cardScanFailed: () => haptics.error(),
+
+	/** Camera capture started */
+	captureStarted: () => haptics.medium(),
+
+	/** OCR processing started */
+	ocrProcessing: () => haptics.light(),
+
+	/** Match found for scanned card */
+	cardMatchFound: () => haptics.success(),
+
+	/** No match found for scanned card */
+	cardMatchNotFound: () => haptics.warning(),
 
 	/** Item added to collection */
 	itemAdded: () => haptics.success(),
