@@ -14,11 +14,11 @@
 	let { scanning = false }: Props = $props();
 </script>
 
-<div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center pb-28">
+<div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center pb-32">
 	<!-- Clear frame area (5:7 aspect ratio for MTG cards) -->
 	<!-- The box-shadow on the inner div creates darkness outside the frame -->
 	<div
-		class="relative mx-12 aspect-[5/7] w-full max-w-64"
+		class="relative mx-12 aspect-[5/7] w-full max-w-[268px]"
 	>
 		<!-- Cut out the center -->
 		<div class="absolute inset-0 bg-transparent" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.6);"></div>
