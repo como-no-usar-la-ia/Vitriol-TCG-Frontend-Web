@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, Loader2, AlertCircle, ChevronRight } from 'lucide-svelte';
 	import type { Location, Deck, CardSearchResult, CardVersion, AddLibraryItemRequest } from '$lib/api/types';
+	import type { SetInfo } from '$lib/api/ocr';
 	import { api } from '$lib/api/client';
 	import CardMatchList from './CardMatchList.svelte';
 	import QuickAddForm from './QuickAddForm.svelte';
@@ -9,6 +10,8 @@
 		open: boolean;
 		/** OCR extracted text */
 		ocrText: string;
+		/** Set info from OCR (set_code + collector_number) */
+		setInfo?: SetInfo | null;
 		/** Captured image data URL */
 		imageDataUrl: string | null;
 		/** Available locations */
@@ -26,6 +29,7 @@
 	let {
 		open,
 		ocrText,
+		setInfo,
 		imageDataUrl,
 		locations,
 		decks,
@@ -39,6 +43,7 @@
 	let searchResults = $state<CardSearchResult[]>([]);
 	let searchLoading = $state(false);
 	let searchError = $state<string | null>(null);
+	let exactMatchFound = $state(false);
 
 	// Selection state
 	let selectedCard = $state<CardSearchResult | null>(null);
@@ -50,11 +55,18 @@
 	// View state: 'search' | 'versions' | 'form'
 	let viewState = $state<'search' | 'versions' | 'form'>('search');
 
-	// Initialize search when modal opens with OCR text
+	// Initialize search when modal opens
 	$effect(() => {
-		if (open && ocrText) {
+		if (open) {
 			searchQuery = ocrText;
-			searchCards(ocrText);
+			exactMatchFound = false;
+			// Try exact match first if we have set_info
+			if (setInfo?.set_code && setInfo?.collector_number) {
+				tryExactMatch(setInfo.set_code, setInfo.collector_number, ocrText);
+			} else if (ocrText) {
+				// Fallback to name search
+				searchCards(ocrText);
+			}
 		}
 	});
 
@@ -69,14 +81,78 @@
 			versions = [];
 			versionsError = null;
 			viewState = 'search';
+			exactMatchFound = false;
 		}
 	});
+
+	async function tryExactMatch(setCode: string, collectorNumber: string, fallbackName: string) {
+		searchLoading = true;
+		searchError = null;
+
+		try {
+			// Try to find card by set_code + collector_number
+			const result = await api.get<{
+				id: string;
+				name: string;
+				set_code: string;
+				set_name: string | null;
+				collector_number: string;
+				image_uri: string | null;
+			}>(`/search/by-set?set_code=${encodeURIComponent(setCode)}&collector_number=${encodeURIComponent(collectorNumber)}`);
+
+			if (result && result.id) {
+				// Exact match found! Go directly to form with this specific version
+				console.log('[ScanResultModal] Exact match found:', result);
+				exactMatchFound = true;
+
+				// Create CardSearchResult for the list
+				const exactCard: CardSearchResult = {
+					name: result.name,
+					print_count: 1,
+					representative_id: result.id,
+					representative_set: result.set_code,
+					image_uri: result.image_uri,
+				};
+				searchResults = [exactCard];
+				selectedCard = exactCard;
+
+				// Create CardVersion directly from the exact match result
+				const exactVersion: CardVersion = {
+					id: result.id,
+					set_code: result.set_code,
+					set_name: result.set_name || result.set_code,
+					collector_number: result.collector_number,
+					rarity: null,
+					released_at: null,
+					image_uri: result.image_uri,
+					price_usd: null,
+					price_usd_foil: null,
+				};
+				selectedVersion = exactVersion;
+
+				// Skip version selection, go directly to form
+				viewState = 'form';
+			} else {
+				// No exact match, fall back to name search
+				searchCards(fallbackName);
+			}
+		} catch (error: any) {
+			console.log('[ScanResultModal] Exact match failed, falling back to name search');
+			// Fall back to name search
+			searchCards(fallbackName);
+		} finally {
+			searchLoading = false;
+		}
+	}
 
 	async function searchCards(query: string) {
 		if (query.length < 2) {
 			searchResults = [];
 			return;
 		}
+
+		searchLoading = true;
+		searchError = null;
 
 		searchLoading = true;
 		searchError = null;

@@ -13,6 +13,12 @@ export interface OCRTextCandidate {
 	bbox?: number[];
 }
 
+export interface SetInfo {
+	set_code: string | null;
+	collector_number: string | null;
+	raw_text: string;
+}
+
 export interface OCRResponse {
 	text: string;
 	confidence: number;
@@ -20,6 +26,7 @@ export interface OCRResponse {
 	candidates: OCRTextCandidate[];
 	region_used: string;
 	image_dimensions?: [number, number];
+	set_info?: SetInfo;
 }
 
 export interface OCRError {
@@ -32,13 +39,13 @@ export interface OCRError {
  * Extract text from a card image using the backend OCR service.
  *
  * @param imageBase64 - Base64-encoded image data URL (data:image/jpeg;base64,...)
- * @param region - Region to focus on: "top" (card name), "full", or "auto"
- * @returns OCR response with extracted text and candidates
+ * @param region - Region to focus on: "top" (card name), "bottom" (set info), "full", or "auto" (both)
+ * @returns OCR response with extracted text, candidates, and optionally set_info
  * @throws Error if the request fails
  */
 export async function extractText(
 	imageBase64: string,
-	region: 'top' | 'full' | 'auto' = 'top'
+	region: 'top' | 'bottom' | 'full' | 'auto' = 'auto'
 ): Promise<OCRResponse> {
 	try {
 		const response = await api.post<OCRResponse>('/ocr/extract', {

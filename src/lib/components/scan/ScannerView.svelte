@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Camera as CameraIcon, CameraOff, RefreshCw, Image } from 'lucide-svelte';
+	import { CameraOff, RefreshCw, Image } from 'lucide-svelte';
 	import ScanOverlay from './ScanOverlay.svelte';
 	import CaptureControls from './CaptureControls.svelte';
-	import { camera, isCameraAvailable, isWebPlatform } from '$lib/utils/camera';
+	import { isCameraAvailable, isWebPlatform } from '$lib/utils/camera';
+	import { camera } from '$lib/utils/camera';
 	import { haptics } from '$lib/utils/haptics';
 
 	interface Props {
@@ -22,21 +23,75 @@
 	let showPermissionScreen = $state(false);
 	let permissionDenied = $state(false);
 	let errorMessage = $state<string | null>(null);
+	let cameraStarted = $state(false);
+	let nativeCameraActive = $state(false);
 
 	// For web fallback
 	let videoElement: HTMLVideoElement | undefined = $state();
 	let stream: MediaStream | null = null;
 
+	// Dynamic import for CameraPreview (only on native)
+	let CameraPreview: any = null;
+
+	// Style element for global transparency
+	let transparencyStyle: HTMLStyleElement | null = null;
+
 	onMount(() => {
 		initializeCamera();
 
 		return () => {
-			// Cleanup: stop web camera stream if active
-			if (stream) {
-				stream.getTracks().forEach(track => track.stop());
-			}
+			cleanup();
 		};
 	});
+
+	async function cleanup() {
+		removeTransparencyCSS();
+		nativeCameraActive = false;
+		// Stop native camera preview
+		if (cameraStarted && CameraPreview) {
+			try {
+				await CameraPreview.stop();
+			} catch (e) {
+				console.warn('[ScannerView] Error stopping camera preview:', e);
+			}
+			cameraStarted = false;
+		}
+		// Stop web camera stream
+		if (stream) {
+			stream.getTracks().forEach(track => track.stop());
+		}
+	}
+
+	/**
+	 * Inject a global CSS rule that forces ALL elements to transparent background,
+	 * except those marked with [data-scan-keep] which retain their styling.
+	 * This is necessary because @capgo/camera-preview with toBack:true renders
+	 * the camera as a native Android view BEHIND the entire WebView.
+	 */
+	function injectTransparencyCSS() {
+		if (transparencyStyle) return;
+
+		transparencyStyle = document.createElement('style');
+		transparencyStyle.id = 'scanner-transparency';
+		transparencyStyle.textContent = `
+			/* Force ALL elements transparent so native camera shows through WebView.
+			   Exclude elements inside [data-scan-keep] which need their styling. */
+			html.scanner-active *:not([data-scan-keep]):not([data-scan-keep] *) {
+				background-color: transparent !important;
+				background-image: none !important;
+			}
+		`;
+		document.head.appendChild(transparencyStyle);
+		document.documentElement.classList.add('scanner-active');
+	}
+
+	function removeTransparencyCSS() {
+		document.documentElement.classList.remove('scanner-active');
+		if (transparencyStyle) {
+			transparencyStyle.remove();
+			transparencyStyle = null;
+		}
+	}
 
 	async function initializeCamera() {
 		loading = true;
@@ -46,9 +101,36 @@
 
 		try {
 			if (isCameraAvailable()) {
-				// Native platform - Capacitor will handle permission request automatically
-				// Just show the camera view, permission will be requested on first capture
-				showPermissionScreen = false;
+				// Native platform - use @capgo/camera-preview for inline camera
+				try {
+					const mod = await import('@capgo/camera-preview');
+					CameraPreview = mod.CameraPreview;
+
+					await CameraPreview.start({
+						position: 'rear',
+						parent: 'camera-preview-container',
+						toBack: true,
+						storeToFile: false,
+						enableZoom: true,
+						disableAudio: true,
+						lockAndroidOrientation: true,
+					});
+					cameraStarted = true;
+					nativeCameraActive = true;
+					showPermissionScreen = false;
+
+					// Make entire WebView transparent so native camera shows through
+					injectTransparencyCSS();
+				} catch (nativeError: any) {
+					console.error('[ScannerView] Native camera error:', nativeError);
+					if (nativeError?.message?.includes('permission') || nativeError?.message?.includes('denied')) {
+						permissionDenied = true;
+						showPermissionScreen = true;
+					} else {
+						errorMessage = 'Error al iniciar la cámara';
+						showPermissionScreen = true;
+					}
+				}
 			} else if (isWebPlatform()) {
 				// Web platform - use WebRTC
 				try {
@@ -80,11 +162,16 @@
 		await haptics.medium();
 
 		try {
-			if (isCameraAvailable()) {
-				// Native capture - Capacitor will request permissions if needed
-				const result = await camera.capturePhoto();
-				if (result?.dataUrl) {
-					onCapture(result.dataUrl);
+			if (isCameraAvailable() && CameraPreview && cameraStarted) {
+				// Capture from inline camera preview
+				const result = await CameraPreview.capture({
+					quality: 90,
+					width: 1920,
+					height: 1440,
+				});
+				if (result.value) {
+					const dataUrl = `data:image/jpeg;base64,${result.value}`;
+					onCapture(dataUrl);
 				}
 			} else if (isWebPlatform() && videoElement && stream) {
 				// Web fallback - capture from video
@@ -97,11 +184,16 @@
 					const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
 					onCapture(dataUrl);
 				}
+			} else if (isCameraAvailable()) {
+				// Fallback: use system camera if preview didn't start
+				const result = await camera.capturePhoto();
+				if (result?.dataUrl) {
+					onCapture(result.dataUrl);
+				}
 			}
 		} catch (error: any) {
 			console.error('[ScannerView] Capture error:', error);
 
-			// Handle permission denied specifically
 			if (error?.message === 'PERMISSION_DENIED') {
 				permissionDenied = true;
 				showPermissionScreen = true;
@@ -128,11 +220,12 @@
 		if (granted) {
 			permissionDenied = false;
 			showPermissionScreen = false;
+			await initializeCamera();
 		}
 	}
 </script>
 
-<div class="relative h-full w-full bg-black">
+<div class="relative h-full w-full" class:bg-black={!nativeCameraActive}>
 	{#if loading}
 		<!-- Loading state -->
 		<div class="flex h-full w-full items-center justify-center">
@@ -163,7 +256,7 @@
 					</p>
 				{/if}
 
-				<!-- Gallery fallback - always show on permission screen -->
+				<!-- Gallery fallback -->
 				<button
 					onclick={handlePickFromGallery}
 					class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-surface-600 bg-surface-800 px-6 py-3 font-semibold text-white hover:bg-surface-700"
@@ -192,25 +285,21 @@
 				class="h-full w-full object-cover"
 			></video>
 		{:else}
-			<!-- Native: show placeholder with instructions -->
-			<div class="flex h-full w-full items-center justify-center bg-gradient-to-b from-surface-800 to-surface-900">
-				<div class="text-center text-surface-400 px-8">
-					<CameraIcon size={64} class="mx-auto mb-4 opacity-50" />
-					<p class="text-lg font-medium mb-2">Toca el botón para tomar una foto</p>
-					<p class="text-sm opacity-70">Se solicitará permiso de cámara si es necesario</p>
-				</div>
-			</div>
+			<!-- Native: CameraPreview renders behind the WebView -->
+			<div id="camera-preview-container" class="h-full w-full"></div>
 		{/if}
 
-		<!-- Overlay -->
+		<!-- Overlay: box-shadow + borders aren't affected by background transparency -->
 		<ScanOverlay scanning={capturing} />
 
-		<!-- Controls -->
-		<CaptureControls
-			onCapture={handleCapture}
-			{onCancel}
-			onPickFromGallery={isCameraAvailable() ? handlePickFromGallery : undefined}
-			{capturing}
-		/>
+		<!-- Controls need data-scan-keep to preserve button backgrounds -->
+		<div data-scan-keep>
+			<CaptureControls
+				onCapture={handleCapture}
+				{onCancel}
+				onPickFromGallery={isCameraAvailable() ? handlePickFromGallery : undefined}
+				{capturing}
+			/>
+		</div>
 	{/if}
 </div>

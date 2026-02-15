@@ -5,7 +5,8 @@ const config: CapacitorConfig = {
 	appName: 'MTCG Collection',
 	webDir: 'build',
 	android: {
-		allowMixedContent: true
+		allowMixedContent: true,
+		backgroundColor: '#00000000'
 	},
 	server: {
 		androidScheme: 'https'

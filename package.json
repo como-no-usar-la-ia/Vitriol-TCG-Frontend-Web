@@ -7,18 +7,20 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "postinstall": "bash scripts/postinstall.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.2",
     "@capacitor/camera": "^8.0.0",
     "@capacitor/core": "^8.0.2",
     "@capacitor/haptics": "^8.0.0",
-    "tesseract.js": "^5.1.1",
+    "@capgo/camera-preview": "^8.0.14",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.50.2",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "svelte": "^5.50.0",
+    "tesseract.js": "^5.1.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.1"
   },

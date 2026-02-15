@@ -4,11 +4,13 @@
 	import ScannerView from '$lib/components/scan/ScannerView.svelte';
 	import ScanResultModal from '$lib/components/scan/ScanResultModal.svelte';
 	import type { Location, Deck } from '$lib/api/types';
+	import type { SetInfo } from '$lib/api/ocr';
 	import { api } from '$lib/api/client';
 	import { extractText, checkOCRHealth } from '$lib/api/ocr';
 	import { haptics } from '$lib/utils/haptics';
 	import { showSuccess, showError, showWarning } from '$lib/stores/ui';
 	import { camera, isCameraAvailable, isWebPlatform } from '$lib/utils/camera';
+	import { cropToCardRegion } from '$lib/utils/image-crop';
 
 	// Scan state
 	let showScanner = $state(false);
@@ -17,6 +19,7 @@
 
 	// OCR state
 	let ocrText = $state('');
+	let ocrSetInfo = $state<SetInfo | null>(null);
 	let processingImage = $state(false);
 	let processingStatus = $state('');
 
@@ -86,9 +89,19 @@
 			return;
 		}
 
-		capturedImageData = dataUrl;
 		isCapturing = true;
 		processingImage = true;
+		processingStatus = 'Recortando imagen...';
+
+		// Crop to card-shaped region in center of image
+		try {
+			dataUrl = await cropToCardRegion(dataUrl);
+			console.log('[Scan] Image cropped to card region');
+		} catch (e) {
+			console.warn('[Scan] Crop failed, using original image:', e);
+		}
+
+		capturedImageData = dataUrl;
 		processingStatus = 'Analizando imagen...';
 		sessionScanned++;
 
@@ -99,28 +112,31 @@
 			if (backendAvailable) {
 				processingStatus = 'Enviando al servidor...';
 
-				const result = await extractText(dataUrl, 'top');
+				// Use 'auto' mode for multi-region OCR (name + set info)
+				const result = await extractText(dataUrl, 'auto');
 
 				ocrText = result.text;
-				console.log('[Scan] Backend OCR result:', result.text, 'confidence:', result.confidence);
+				ocrSetInfo = result.set_info || null;
+				console.log('[Scan] Backend OCR result:', result.text, 'confidence:', result.confidence, 'set_info:', result.set_info);
 
 				await haptics.success();
 			} else {
 				// Backend not available - show warning and allow manual entry
 				console.log('[Scan] Backend OCR not available, showing manual entry');
 				showWarning('OCR no disponible. Ingresa el nombre manualmente.');
-				ocrText = '';
+					ocrText = '';
+				ocrSetInfo = null;
+				ocrSetInfo = null;
 			}
 
-			// Show modal with results (or empty for manual entry)
+			// Dismiss scanner (stops camera, removes transparency CSS)
+			showScanner = false;
 			showModal = true;
 		} catch (error: any) {
 			console.error('[Scan] OCR error:', error);
 
-			// Show specific error message
 			const errorMessage = error?.message || 'Error al procesar la imagen';
 
-			// Check if it's a network error (offline)
 			if (error?.status === 0 || errorMessage.includes('fetch') || errorMessage.includes('network')) {
 				showWarning('Sin conexión. Ingresa el nombre manualmente.');
 			} else {
@@ -129,6 +145,8 @@
 
 			// Still show modal with empty search (manual entry)
 			ocrText = '';
+			ocrSetInfo = null;
+			showScanner = false;
 			showModal = true;
 		} finally {
 			isCapturing = false;
@@ -141,6 +159,7 @@
 		showScanner = false;
 		capturedImageData = null;
 		ocrText = '';
+		ocrSetInfo = null;
 		isCapturing = false;
 		processingImage = false;
 	}
@@ -150,6 +169,7 @@
 		showModal = false;
 		capturedImageData = null;
 		ocrText = '';
+		ocrSetInfo = null;
 		showSuccess('Carta agregada a la colección');
 		haptics.success();
 	}
@@ -158,31 +178,18 @@
 		showModal = false;
 		capturedImageData = null;
 		ocrText = '';
+		ocrSetInfo = null;
 		isCapturing = false;
-		// Keep scanner active
+		// Re-open scanner (camera restarts)
+		showScanner = true;
 	}
 
 	async function startScanner() {
 		if (isCapturing) return;
 
-		// En Android (nativo), directamente abrir la cámara
-		if (isCameraAvailable()) {
-			await haptics.light();
-			try {
-				const result = await camera.capturePhoto();
-				if (result?.dataUrl) {
-					handleCapture(result.dataUrl);
-				}
-			} catch (error: any) {
-				console.error('[Scan] Capture error:', error);
-				if (error?.message !== 'User cancelled photos app') {
-					showError('Error al capturar foto');
-				}
-			}
-		} else {
-			// En web, mostrar el ScannerView con preview
-			showScanner = true;
-		}
+		await haptics.light();
+		// Show inline scanner view (works on both native and web)
+		showScanner = true;
 	}
 
 	async function pickFromGallery() {
@@ -208,8 +215,8 @@
 </svelte:head>
 
 {#if showScanner}
-	<!-- Full-screen scanner -->
-	<div class="fixed inset-0 z-50 bg-black">
+	<!-- Full-screen scanner (transparent bg for native camera behind WebView) -->
+	<div class="fixed inset-0 z-50">
 		<ScannerView
 			onCapture={handleCapture}
 			onCancel={handleCancel}
@@ -324,6 +331,7 @@
 <ScanResultModal
 	bind:open={showModal}
 	{ocrText}
+	setInfo={ocrSetInfo}
 	imageDataUrl={capturedImageData}
 	{locations}
 	{decks}
