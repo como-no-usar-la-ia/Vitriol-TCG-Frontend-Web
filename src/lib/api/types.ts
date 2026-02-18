@@ -254,3 +254,59 @@ export interface CardVersionsResponse {
 	total: number;
 	versions: CardVersion[];
 }
+
+// Semantic search types
+
+export interface SemanticSearchResult {
+	id: string;
+	canonical_name: string;
+	set_code: string | null;
+	collector_number: string | null;
+	rarity: string | null;
+	type_line: string | null;
+	mana_cost: string | null;
+	image_uri: string | null;
+	similarity: number;
+}
+
+export interface SemanticSearchResponse {
+	query: string;
+	results: SemanticSearchResult[];
+	total: number;
+	metadata: { search_type: string };
+}
+
+export interface CollectionPrinting {
+	id: string;
+	set_code: string | null;
+	set_name: string | null;
+	collector_number: string | null;
+	rarity: string | null;
+	quantity: number;
+	condition: string | null;
+	is_foil: boolean;
+	location_id: string | null;
+	location_name: string | null;
+	deck_id: string | null;
+	deck_name: string | null;
+	image_uri: string | null;
+}
+
+export interface CollectionSearchResult {
+	canonical_name: string;
+	similarity: number;
+	type_line: string | null;
+	mana_cost: string | null;
+	colors: string[];
+	oracle_text: string | null;
+	printings: CollectionPrinting[];
+	total_quantity: number;
+	total_printings: number;
+}
+
+export interface CollectionSearchResponse {
+	query: string;
+	results: CollectionSearchResult[];
+	total: number;
+	metadata: { search_type: string };
+}
