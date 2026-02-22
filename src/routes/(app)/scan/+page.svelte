@@ -3,10 +3,11 @@
 	import { Camera as CameraIcon, History, PackageOpen, AlertCircle, Wifi, WifiOff, Image } from 'lucide-svelte';
 	import ScannerView from '$lib/components/scan/ScannerView.svelte';
 	import ScanResultModal from '$lib/components/scan/ScanResultModal.svelte';
-	import type { Location, Deck } from '$lib/api/types';
+	import type { Location, Deck, Game } from '$lib/api/types';
 	import type { SetInfo } from '$lib/api/ocr';
 	import { api } from '$lib/api/client';
 	import { extractText, checkOCRHealth } from '$lib/api/ocr';
+	import { fetchGames } from '$lib/api/search';
 	import { haptics } from '$lib/utils/haptics';
 	import { showSuccess, showError, showWarning } from '$lib/stores/ui';
 	import { camera, isCameraAvailable, isWebPlatform } from '$lib/utils/camera';
@@ -33,6 +34,8 @@
 	// Data
 	let locations = $state<Location[]>([]);
 	let decks = $state<Deck[]>([]);
+	let games = $state<Game[]>([]);
+	let selectedGame = $state<Game | null>(null);
 	let loadingData = $state(true);
 
 	// Backend OCR status
@@ -44,7 +47,8 @@
 		await Promise.all([
 			loadLocations(),
 			loadDecks(),
-			checkBackendOCR()
+			checkBackendOCR(),
+			loadGames(),
 		]);
 		loadingData = false;
 	});
@@ -82,6 +86,18 @@
 		}
 	}
 
+	async function loadGames() {
+		try {
+			const data = await fetchGames();
+			games = (data.items || []).filter(g => g.is_active);
+			// Pre-select MTG if available, otherwise first active game
+			selectedGame = games.find(g => g.code === 'mtg') ?? games[0] ?? null;
+			console.log('[Scan] Games loaded:', games.map(g => g.code), 'selected:', selectedGame?.code);
+		} catch (error) {
+			console.error('[Scan] Error loading games:', error);
+		}
+	}
+
 	async function handleCapture(dataUrl: string) {
 		// Prevenir doble-click
 		if (isCapturing || processingImage) {
@@ -113,7 +129,7 @@
 				processingStatus = 'Enviando al servidor...';
 
 				// Use 'auto' mode for multi-region OCR (name + set info)
-				const result = await extractText(dataUrl, 'auto');
+				const result = await extractText(dataUrl, 'auto', selectedGame?.code);
 
 				ocrText = result.text;
 				ocrSetInfo = result.set_info || null;
@@ -269,6 +285,26 @@
 						</p>
 					</div>
 					<History size={24} class="text-primary-500" />
+				</div>
+			</div>
+		{/if}
+
+		<!-- Game selector -->
+		{#if games.length > 1}
+			<div class="mx-4 mb-4">
+				<p class="mb-2 text-sm font-medium text-surface-400">Juego</p>
+				<div class="flex gap-2 flex-wrap">
+					{#each games as game}
+						<button
+							onclick={() => selectedGame = game}
+							class="rounded-full px-4 py-2 text-sm font-medium transition-colors
+								{selectedGame?.id === game.id
+									? 'bg-primary-500 text-white'
+									: 'bg-surface-700 text-surface-300 hover:bg-surface-600'}"
+						>
+							{game.name}
+						</button>
+					{/each}
 				</div>
 			</div>
 		{/if}

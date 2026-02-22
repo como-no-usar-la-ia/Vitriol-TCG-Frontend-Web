@@ -40,18 +40,19 @@ export interface OCRError {
  *
  * @param imageBase64 - Base64-encoded image data URL (data:image/jpeg;base64,...)
  * @param region - Region to focus on: "top" (card name), "bottom" (set info), "full", or "auto" (both)
+ * @param game - Game identifier ("mtg", "lairen", etc.) for game-specific parsing
  * @returns OCR response with extracted text, candidates, and optionally set_info
  * @throws Error if the request fails
  */
 export async function extractText(
 	imageBase64: string,
-	region: 'top' | 'bottom' | 'full' | 'auto' = 'auto'
+	region: 'top' | 'bottom' | 'full' | 'auto' = 'auto',
+	game?: string
 ): Promise<OCRResponse> {
 	try {
-		const response = await api.post<OCRResponse>('/ocr/extract', {
-			image: imageBase64,
-			region
-		});
+		const body: Record<string, unknown> = { image: imageBase64, region };
+		if (game) body.game = game;
+		const response = await api.post<OCRResponse>('/ocr/extract', body);
 		return response;
 	} catch (error: any) {
 		console.error('[OCR API] Error extracting text:', error);

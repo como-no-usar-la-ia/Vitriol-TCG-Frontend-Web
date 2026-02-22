@@ -25,14 +25,21 @@ async function parseError(response: Response): Promise<ApiError> {
 	try {
 		const body = await response.json();
 
-		// El BFF devuelve errores en formato: {detail: {error: "...", code: "..."}}
 		let errorMessage: string;
 		let errorCode: string;
 
 		if (body.detail && typeof body.detail === 'object') {
-			// Formato BFF: {detail: {error: "msg", code: "code"}}
-			errorMessage = body.detail.error || response.statusText;
-			errorCode = body.detail.code || 'UNKNOWN_ERROR';
+			if (Array.isArray(body.detail)) {
+				// Formato Pydantic 422: {detail: [{loc: [...], msg: "...", type: "..."}]}
+				// Extraemos el msg del primer error, limpiando el prefijo "Value error, "
+				const rawMsg: string = body.detail[0]?.msg || response.statusText;
+				errorMessage = rawMsg.replace(/^Value error,\s*/i, '');
+				errorCode = body.detail[0]?.type || 'VALIDATION_ERROR';
+			} else {
+				// Formato BFF: {detail: {error: "msg", code: "code"}}
+				errorMessage = body.detail.error || response.statusText;
+				errorCode = body.detail.code || 'UNKNOWN_ERROR';
+			}
 		} else {
 			// Formato directo: {error: "msg", code: "code"}
 			errorMessage = body.error || response.statusText;
@@ -41,14 +48,14 @@ async function parseError(response: Response): Promise<ApiError> {
 
 		return {
 			status: response.status,
-			error: errorMessage,
+			error: errorMessage || response.statusText || 'Error desconocido',
 			code: errorCode,
 			details: body.details
 		};
 	} catch {
 		return {
 			status: response.status,
-			error: response.statusText,
+			error: response.statusText || 'Error desconocido',
 			code: 'UNKNOWN_ERROR'
 		};
 	}
