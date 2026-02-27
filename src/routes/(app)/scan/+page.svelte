@@ -21,6 +21,8 @@
 	// OCR state
 	let ocrText = $state('');
 	let ocrSetInfo = $state<SetInfo | null>(null);
+	let ocrCanonicalName = $state<string | null>(null);
+	let ocrDetectedLanguage = $state<string | null>(null);
 	let processingImage = $state(false);
 	let processingStatus = $state('');
 
@@ -133,7 +135,9 @@
 
 				ocrText = result.text;
 				ocrSetInfo = result.set_info || null;
-				console.log('[Scan] Backend OCR result:', result.text, 'confidence:', result.confidence, 'set_info:', result.set_info);
+				ocrCanonicalName = result.canonical_name || null;
+				ocrDetectedLanguage = result.detected_language || null;
+				console.log('[Scan] Backend OCR result:', result.text, 'confidence:', result.confidence, 'set_info:', result.set_info, 'canonical_name:', result.canonical_name, 'lang:', result.detected_language);
 
 				await haptics.success();
 			} else {
@@ -176,6 +180,8 @@
 		capturedImageData = null;
 		ocrText = '';
 		ocrSetInfo = null;
+		ocrCanonicalName = null;
+		ocrDetectedLanguage = null;
 		isCapturing = false;
 		processingImage = false;
 	}
@@ -186,6 +192,8 @@
 		capturedImageData = null;
 		ocrText = '';
 		ocrSetInfo = null;
+		ocrCanonicalName = null;
+		ocrDetectedLanguage = null;
 		showSuccess('Carta agregada a la colección');
 		haptics.success();
 	}
@@ -195,6 +203,8 @@
 		capturedImageData = null;
 		ocrText = '';
 		ocrSetInfo = null;
+		ocrCanonicalName = null;
+		ocrDetectedLanguage = null;
 		isCapturing = false;
 		// Re-open scanner (camera restarts)
 		showScanner = true;
@@ -368,6 +378,8 @@
 	bind:open={showModal}
 	{ocrText}
 	setInfo={ocrSetInfo}
+	canonicalName={ocrCanonicalName}
+	detectedLanguage={ocrDetectedLanguage}
 	imageDataUrl={capturedImageData}
 	{locations}
 	{decks}

@@ -24,7 +24,7 @@
 	let drawerOpen = $state(false);
 
 	// Touch handling for edge swipe to open drawer
-	let mainRef: HTMLDivElement | undefined = $state();
+	let mainRef: HTMLElement | undefined = $state();
 	let touchStartX = 0;
 	let touchStartY = 0;
 	let isEdgeSwipe = false;

@@ -33,7 +33,7 @@
 	];
 
 	// Touch handling for swipe-to-close
-	let drawerRef: HTMLDivElement | undefined = $state();
+	let drawerRef: HTMLElement | undefined = $state();
 	let touchStartX = 0;
 	let touchCurrentX = 0;
 	let isDragging = false;

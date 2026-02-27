@@ -23,7 +23,7 @@
 	let showDeleteModal = $state(false);
 	let deleting = $state(false);
 
-	const locationId = $page.params.id;
+	const locationId = $page.params.id ?? '';
 
 	onMount(async () => {
 		if (!locationId) {

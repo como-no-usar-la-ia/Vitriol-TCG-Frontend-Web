@@ -33,16 +33,19 @@
 	let observer: IntersectionObserver | undefined;
 	let loadError = $state<unknown>(null);
 
-	onMount(async () => {
-		try {
-			loadError = null;
-			await libraryStore.fetchItems();
-			await libraryStore.fetchStats();
-			await libraryStore.fetchLocations();
-			await deckStore.fetchDecks();
-		} catch (error) {
-			loadError = error;
-		}
+	onMount(() => {
+		// Load initial data
+		(async () => {
+			try {
+				loadError = null;
+				await libraryStore.fetchItems();
+				await libraryStore.fetchStats();
+				await libraryStore.fetchLocations();
+				await deckStore.fetchDecks();
+			} catch (error) {
+				loadError = error;
+			}
+		})();
 
 		// Setup IntersectionObserver for infinite scroll
 		observer = new IntersectionObserver(

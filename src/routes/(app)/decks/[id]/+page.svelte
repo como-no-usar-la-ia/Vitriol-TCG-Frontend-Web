@@ -26,7 +26,7 @@
 
 	let showEditModal = $state(false);
 	let loadError = $state<unknown>(null);
-	const deckId = $derived($page.params.id);
+	const deckId = $derived($page.params.id ?? '');
 
 	onMount(async () => {
 		try {

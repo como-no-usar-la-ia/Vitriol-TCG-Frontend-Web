@@ -8,10 +8,14 @@
 
 	interface Props {
 		open: boolean;
-		/** OCR extracted text */
+		/** OCR extracted text (may be in non-English) */
 		ocrText: string;
 		/** Set info from OCR (set_code + collector_number) */
 		setInfo?: SetInfo | null;
+		/** English canonical name resolved from non-English OCR text by BFF */
+		canonicalName?: string | null;
+		/** Detected card language ISO code (e.g. "es", "fr") */
+		detectedLanguage?: string | null;
 		/** Captured image data URL */
 		imageDataUrl: string | null;
 		/** Available locations */
@@ -27,9 +31,11 @@
 	}
 
 	let {
-		open,
+		open = $bindable(),
 		ocrText,
 		setInfo,
+		canonicalName = null,
+		detectedLanguage = null,
 		imageDataUrl,
 		locations,
 		decks,
@@ -37,6 +43,12 @@
 		onClose,
 		onScanAnother
 	}: Props = $props();
+
+	const languageNames: Record<string, string> = {
+		es: 'Español', fr: 'Français', de: 'Deutsch',
+		it: 'Italiano', pt: 'Português',
+		ja: '日本語', ko: '한국어', ru: 'Русский'
+	};
 
 	// Search state
 	let searchQuery = $state('');
@@ -55,17 +67,20 @@
 	// View state: 'search' | 'versions' | 'form'
 	let viewState = $state<'search' | 'versions' | 'form'>('search');
 
+	// Effective search query: use canonical English name if translation was resolved
+	const effectiveQuery = $derived(canonicalName ?? ocrText);
+
 	// Initialize search when modal opens
 	$effect(() => {
 		if (open) {
-			searchQuery = ocrText;
+			searchQuery = effectiveQuery;
 			exactMatchFound = false;
 			// Try exact match first if we have set_info
 			if (setInfo?.set_code && setInfo?.collector_number) {
-				tryExactMatch(setInfo.set_code, setInfo.collector_number, ocrText);
-			} else if (ocrText) {
+				tryExactMatch(setInfo.set_code, setInfo.collector_number, effectiveQuery);
+			} else if (effectiveQuery) {
 				// Fallback to name search
-				searchCards(ocrText);
+				searchCards(effectiveQuery);
 			}
 		}
 	});
@@ -262,8 +277,14 @@
 							Resultados del Escaneo
 						{/if}
 					</h2>
-					{#if searchQuery && viewState === 'search'}
-						<p class="text-sm text-surface-400">OCR: "{searchQuery}"</p>
+					{#if viewState === 'search'}
+						{#if canonicalName && ocrText && canonicalName !== ocrText}
+							<p class="text-xs text-amber-400">
+								🌐 {detectedLanguage ? (languageNames[detectedLanguage] ?? detectedLanguage) : 'Traducido'}: "{ocrText}" → "{canonicalName}"
+							</p>
+						{:else if searchQuery}
+							<p class="text-sm text-surface-400">OCR: "{searchQuery}"</p>
+						{/if}
 					{/if}
 				</div>
 				<button

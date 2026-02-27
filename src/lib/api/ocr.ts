@@ -27,6 +27,10 @@ export interface OCRResponse {
 	region_used: string;
 	image_dimensions?: [number, number];
 	set_info?: SetInfo;
+	/** Detected card language ISO code (e.g. "es", "fr", "de"). Only present when region="auto". */
+	detected_language?: string | null;
+	/** English canonical name resolved from a non-English OCR text via translation lookup. Only present when card was detected as non-English and a match was found. */
+	canonical_name?: string | null;
 }
 
 export interface OCRError {

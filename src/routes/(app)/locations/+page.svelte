@@ -9,7 +9,7 @@
 	import LoadingSpinner from '$lib/components/ui/LoadingSpinner.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { Plus, FolderOpen } from 'lucide-svelte';
-	import type { CreateLocationRequest, UpdateLocationRequest } from '$lib/api/types';
+	import type { Location, CreateLocationRequest, UpdateLocationRequest } from '$lib/api/types';
 
 	let showCreateModal = $state(false);
 	let showEditModal = $state(false);
@@ -33,9 +33,9 @@
 		}
 	}
 
-	async function handleCreate(data: CreateLocationRequest) {
+	async function handleCreate(data: CreateLocationRequest | UpdateLocationRequest) {
 		try {
-			await libraryStore.createLocation(data);
+			await libraryStore.createLocation(data as CreateLocationRequest);
 			showCreateModal = false;
 			toasts.success('Contenedor creado');
 		} catch (error: any) {
