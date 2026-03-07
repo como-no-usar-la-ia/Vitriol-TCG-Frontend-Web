@@ -556,5 +556,39 @@ adb logcat -c
 
 ---
 
-**Última actualización:** 2026-02-09
+**Última actualización:** 2026-02-17
 **Stack:** SvelteKit 2 + Capacitor 8 + Node 22 + Android SDK 36
+
+---
+
+## 🔍 Búsqueda Semántica (2026-02-17)
+
+**Estado: UI ✅ | Backend ❌ no funciona**
+
+### Archivos nuevos
+
+| Archivo | Descripción |
+|---------|-------------|
+| `src/lib/api/search.ts` | Módulo API: `searchCatalogSemantic()`, `searchMyCollection()`, `fetchGames()` |
+| `src/lib/stores/search.ts` | Store reactivo con query, scope, gameId, results, loading, error |
+| `src/lib/components/search/ScopeSelector.svelte` | Segmented control "Mi Colección" / "Catálogo" |
+| `src/lib/components/search/GameFilter.svelte` | Pills horizontales por juego |
+| `src/lib/components/search/SimilarityBadge.svelte` | Badge % similitud (verde/amarillo/rojo) |
+| `src/lib/components/search/CatalogResultCard.svelte` | Card para resultados de catálogo |
+| `src/lib/components/search/CollectionResultCard.svelte` | Card para resultados de colección con printings |
+
+### Tipos agregados en `src/lib/api/types.ts`
+
+- `SemanticSearchResult`, `SemanticSearchResponse` — resultados catálogo global
+- `CollectionPrinting`, `CollectionSearchResult`, `CollectionSearchResponse` — resultados colección
+
+### Endpoints BFF que usa
+
+| Endpoint | Scope | Estado |
+|----------|-------|--------|
+| `GET /search/semantic?q=...` | Catálogo | ❌ roto (devuelve vacío) |
+| `GET /search/my-collection?q=...` | Mi Colección | ❌ roto (devuelve vacío) |
+
+### Nota
+
+La UI de `/search` está completa y funcional (search bar, scope selector, game filter, grid de resultados, estados loading/empty/error). El problema es que el backend Vector Indexer no devuelve resultados útiles — la causa exacta está sin investigar.
