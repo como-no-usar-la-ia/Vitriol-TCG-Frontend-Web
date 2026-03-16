@@ -13,14 +13,14 @@
 
 	const titles: Record<string, string> = {
 		'/': 'Inicio',
-		'/collection': 'Coleccion',
-		'/decks': 'Mazos',
-		'/search': 'Buscar',
-		'/locations': 'Ubicaciones',
+		'/collection': 'Materia Prima',
+		'/decks': 'El Crisol',
+		'/search': 'El Ojo de Vitriol',
+		'/locations': 'Los Matraces',
 		'/profile': 'Perfil'
 	};
 
-	let title = $derived(titles[$page.url.pathname] || 'MTCG');
+	let title = $derived(titles[$page.url.pathname] || 'Vitriol TCG');
 	let drawerOpen = $state(false);
 
 	// Touch handling for edge swipe to open drawer

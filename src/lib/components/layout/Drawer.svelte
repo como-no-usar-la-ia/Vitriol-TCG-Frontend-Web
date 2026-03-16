@@ -22,10 +22,10 @@
 	// Drawer menu items
 	const menuItems = [
 		{ href: '/', label: 'Inicio', icon: House },
-		{ href: '/collection', label: 'Coleccion', icon: Library },
-		{ href: '/decks', label: 'Mazos', icon: Layers },
-		{ href: '/locations', label: 'Contenedores', icon: MapPin },
-		{ href: '/search', label: 'Buscar', icon: Search },
+		{ href: '/collection', label: 'Materia Prima', icon: Library },
+		{ href: '/decks', label: 'El Crisol', icon: Layers },
+		{ href: '/locations', label: 'Los Matraces', icon: MapPin },
+		{ href: '/search', label: 'El Ojo de Vitriol', icon: Search },
 	];
 
 	const secondaryItems = [
@@ -130,7 +130,7 @@
 >
 	<!-- Header -->
 	<div class="flex items-center justify-between p-4 border-b border-surface-700">
-		<h2 class="text-lg font-bold text-white">MTCG Collection</h2>
+		<h2 class="text-lg font-bold text-white">Vitriol TCG</h2>
 		<button
 			onclick={onClose}
 			class="p-2 rounded-lg text-surface-400 hover:bg-surface-800 hover:text-white transition-colors"
@@ -183,6 +183,6 @@
 
 	<!-- Footer -->
 	<div class="p-4 border-t border-surface-700 text-xs text-surface-500">
-		<p>MTCG Collection v0.6.0</p>
+		<p>Vitriol TCG v0.8.0</p>
 	</div>
 </aside>

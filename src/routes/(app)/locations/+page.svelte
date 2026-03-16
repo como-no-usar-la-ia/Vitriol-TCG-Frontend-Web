@@ -90,7 +90,7 @@
 	<!-- Header con botón de crear -->
 	<div class="flex items-center justify-between">
 		<div>
-			<h1 class="text-2xl font-bold text-white">Contenedores</h1>
+			<h1 class="text-2xl font-bold text-white">Los Matraces</h1>
 			<p class="text-surface-400">Organiza tu colección en binders, cajas y más</p>
 		</div>
 		<button

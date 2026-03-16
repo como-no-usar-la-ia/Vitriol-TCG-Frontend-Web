@@ -108,7 +108,7 @@
 <div class="space-y-6 p-6">
 	<!-- Header with actions -->
 	<div class="flex items-center justify-between">
-		<h1 class="text-2xl font-bold text-white">Mazos</h1>
+		<h1 class="text-2xl font-bold text-white">El Crisol</h1>
 		<div class="flex gap-2">
 			<!-- Archive filter -->
 			<button

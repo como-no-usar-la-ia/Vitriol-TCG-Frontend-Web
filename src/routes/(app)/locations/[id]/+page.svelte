@@ -170,7 +170,7 @@
 						<p class="text-lg font-semibold text-white">{location.item_count}</p>
 					</div>
 					<div>
-						<p class="text-sm text-surface-400">Mazos</p>
+						<p class="text-sm text-surface-400">El Crisol</p>
 						<p class="text-lg font-semibold text-white">{decks.length}</p>
 					</div>
 					<div>
@@ -202,7 +202,7 @@
 						<div class="mb-6">
 							<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-surface-400">
 								<Layers size={16} />
-								Mazos ({decks.length})
+								El Crisol ({decks.length})
 							</h3>
 							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 								{#each decks as deck (deck.id)}

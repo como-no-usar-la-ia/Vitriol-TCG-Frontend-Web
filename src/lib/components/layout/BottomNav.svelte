@@ -3,8 +3,8 @@
 	import { Library, Camera, User } from 'lucide-svelte';
 
 	const tabs = [
-		{ href: '/collection', label: 'Coleccion', icon: Library },
-		{ href: '/scan', label: 'Scan', icon: Camera },
+		{ href: '/collection', label: 'Materia Prima', icon: Library },
+		{ href: '/scan', label: 'Destilación', icon: Camera },
 		{ href: '/profile', label: 'Perfil', icon: User }
 	];
 

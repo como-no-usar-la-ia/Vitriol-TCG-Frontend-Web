@@ -237,7 +237,7 @@
 </script>
 
 <svelte:head>
-	<title>Escanear Carta - MTCG</title>
+	<title>Destilación - Vitriol TCG</title>
 </svelte:head>
 
 {#if showScanner}
@@ -264,7 +264,7 @@
 	<div class="flex flex-col min-h-[calc(100vh-8rem)]">
 		<!-- Header -->
 		<header class="p-4">
-			<h1 class="text-2xl font-bold text-white">Escanear Carta</h1>
+			<h1 class="text-2xl font-bold text-white">Destilación</h1>
 			<p class="text-surface-400">Apunta la cámara a una carta para agregarla a tu colección</p>
 		</header>
 
@@ -331,7 +331,7 @@
 					<span class="text-xl font-bold">Procesando...</span>
 				{:else}
 					<CameraIcon size={64} />
-					<span class="text-xl font-bold">Escanear Carta</span>
+					<span class="text-xl font-bold">Destilar</span>
 				{/if}
 			</button>
 
