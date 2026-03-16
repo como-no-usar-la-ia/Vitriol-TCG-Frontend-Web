@@ -8,7 +8,7 @@
 		onMenuClick?: () => void;
 	}
 
-	let { title = 'MTCG', actions, onMenuClick }: Props = $props();
+	let { title = 'Vitriol TCG', actions, onMenuClick }: Props = $props();
 </script>
 
 <header

@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>Test Haptics - MTCG</title>
+	<title>Test Haptics - Vitriol TCG</title>
 </svelte:head>
 
 <div class="p-4 max-w-2xl mx-auto">

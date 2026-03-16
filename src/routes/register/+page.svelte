@@ -120,7 +120,7 @@
 <div class="flex min-h-screen flex-col items-center justify-center bg-surface-950 p-6">
 	<div class="w-full max-w-sm">
 		<h1 class="mb-2 text-center text-3xl font-bold text-white">Crear Cuenta</h1>
-		<p class="mb-8 text-center text-sm text-surface-400">Regístrate en MTCG</p>
+		<p class="mb-8 text-center text-sm text-surface-400">Regístrate en Vitriol TCG</p>
 
 		<form onsubmit={handleSubmit} class="flex flex-col gap-4">
 			<div>

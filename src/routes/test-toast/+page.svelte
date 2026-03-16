@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-	<title>Toast Testing - MTCG</title>
+	<title>Toast Testing - Vitriol TCG</title>
 </svelte:head>
 
 <div class="min-h-screen bg-gray-50 p-6">

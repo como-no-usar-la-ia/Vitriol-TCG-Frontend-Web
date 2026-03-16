@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>Loading States Testing - MTCG</title>
+	<title>Loading States Testing - Vitriol TCG</title>
 </svelte:head>
 
 <div class="min-h-screen bg-gray-50 p-6">

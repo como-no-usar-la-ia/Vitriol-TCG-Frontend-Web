@@ -100,7 +100,7 @@
 			</div>
 
 			<!-- App version -->
-			<p class="text-center text-xs text-surface-600">MTCG v0.1.0</p>
+			<p class="text-center text-xs text-surface-600">Vitriol TCG v0.8.0</p>
 		</div>
 	{/if}
 </div>

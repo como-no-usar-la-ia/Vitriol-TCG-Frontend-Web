@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Error Message Testing - MTCG</title>
+	<title>Error Message Testing - Vitriol TCG</title>
 </svelte:head>
 
 <div class="min-h-screen bg-gray-50 p-6">

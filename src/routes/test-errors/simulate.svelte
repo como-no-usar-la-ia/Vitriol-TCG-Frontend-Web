@@ -65,7 +65,7 @@
 </script>
 
 <svelte:head>
-	<title>Simulate Errors - MTCG</title>
+	<title>Simulate Errors - Vitriol TCG</title>
 </svelte:head>
 
 <div class="min-h-screen bg-gray-50 p-6">

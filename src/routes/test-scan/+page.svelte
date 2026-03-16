@@ -144,7 +144,7 @@
 </script>
 
 <svelte:head>
-	<title>Test Scan - MTCG</title>
+	<title>Test Scan - Vitriol TCG</title>
 </svelte:head>
 
 <div class="p-4 space-y-6">

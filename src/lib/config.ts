@@ -11,5 +11,5 @@ export const config = {
 	apiUrl: PUBLIC_API_URL || '/api/v1',
 	enableOcr: true,
 	enableHaptics: true,
-	appVersion: PUBLIC_APP_VERSION || '0.1.0',
+	appVersion: PUBLIC_APP_VERSION || '0.8.0',
 } as const;
