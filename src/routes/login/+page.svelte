@@ -83,7 +83,11 @@
 			</button>
 		</form>
 
-		<p class="mt-6 text-center text-sm text-surface-400">
+		<p class="mt-4 text-center text-sm text-surface-400">
+			<a href="/forgot-password" class="text-primary-400 hover:text-primary-300">¿Olvidaste tu contraseña?</a>
+		</p>
+
+		<p class="mt-2 text-center text-sm text-surface-400">
 			No tienes cuenta?
 			<a href="/register" class="text-primary-400 hover:text-primary-300">Registrate</a>
 		</p>
