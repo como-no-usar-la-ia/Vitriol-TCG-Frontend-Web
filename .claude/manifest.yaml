@@ -1,0 +1,85 @@
+# .claude/manifest.yaml — repo frontend/ (Vitriol TCG)
+# Mapa del repo para el workflow agencial (kit per-repo, K0.1).
+# Generado con discover-project — 2026-09-29 (VIT-27 K3a).
+# SEED: convenciones del manifest raíz del umbrella (commits/testing) +
+# verificación contra código de ESTE repo. Sin contracts: ver comentario al pie.
+
+project:
+  name: "Vitriol TCG — Frontend"
+  lang: "node"             # TypeScript + Svelte 5 sobre SvelteKit 2 (package.json)
+  monorepo: false          # repo único: SPA + bridge Capacitor Android
+
+# ─── Dónde están las cosas (paths de ESTE repo) ───
+structure:
+  app_dir: "src"
+  routes_dir: "src/routes"               # file-based routing; SPA (ssr=false en src/routes/+layout.ts)
+  api_dir: "src/lib/api"                 # clientes HTTP al BFF (única puerta de red de producción)
+  stores_dir: "src/lib/stores"           # estado global (Svelte stores + derived)
+  components_dir: "src/lib/components"   # UI reutilizable (ui/, layout/, collection/, deck/, location/, scan/, search/)
+  utils_dir: "src/lib/utils"             # camera, haptics, image-crop, ocr (tesseract.js client-side)
+  static_dir: "static"
+  android_dir: "android"                 # bridge Capacitor 8 (appId com.mtcg.collection, capacitor.config.ts)
+  scripts_dir: "scripts"                 # postinstall.sh — parche build.gradle de @capgo/camera-preview
+  services_dir: null
+  shared_packages_dir: null
+  migrations_dir: null
+
+# ─── Cómo correr cosas (package.json scripts — verificados 2026-09-29) ───
+commands:
+  dev: "npm run dev"            # vite dev :5173; proxy /api y /health → BFF :8000 (vite.config.ts)
+  build: "npm run build"        # vite build → build/ (adapter-static, fallback SPA index.html)
+  typecheck: "npm run check"    # svelte-kit sync && svelte-check --tsconfig ./tsconfig.json
+  lint: null                    # sin linter JS/TS configurado (no hay eslint/prettier)
+  test: null                    # sin suite de tests en este repo (0 tests) — ver testing
+  start: "./dev.sh start"       # dev.sh: start | sync | android | build | clean (DESARROLLO.md)
+  android_sync: "npm run build && npx cap sync android"   # webDir de Capacitor: build/
+
+# ─── Dependencias ───
+dependencies:
+  node:
+    manager: npm
+    lockfile: package-lock.json
+    install_cmd: "npm install {package}"
+    install_dev_cmd: "npm install -D {package}"
+    note: "postinstall parchea node_modules/@capgo/camera-preview (scripts/postinstall.sh): tras instalar deps correr npm install completo, no installs parciales"
+
+# ─── Commits (convención del umbrella, sin cambios) ───
+commits:
+  flags: "--no-gpg-sign"
+  format: "{type}: {description}"
+  types: [feat, fix, docs, refactor, test, chore]
+  max_subject_length: 72
+  grouping_hint: "por feature o capa (api / stores / components / routes)"
+
+# ─── Testing ───
+testing:
+  mock_policy: null
+  counts:
+    unit: 0                    # sin tests ejecutables en este repo
+  note: >
+    Este repo NO tiene suite de tests (ni unit ni e2e). Gate estático único:
+    npm run check (svelte-check). Estado 2026-09-29: 0 errors / 31 warnings
+    preexistentes — en código NUEVO los warnings se tratan como errores
+    (CLAUDE.md). Sin tests ejecutados, un cambio NO está validado: declararlo
+    explícito en el MR y proponer cobertura si el alcance lo justifica.
+
+# ─── Contratos ───
+# contracts: AUSENTE (sin sección) — este repo no produce ni consume eventos NATS.
+# Verificado 2026-09-29: grep -rni "nats|jetstream|evt\." src/ → 0 matches.
+# Único contrato: HTTP contra el BFF vía '/api/v1' relativo
+# (default en src/lib/config.ts:11; BASE_URL consumido en src/lib/api/client.ts:5).
+# El lado servidor de ese contrato lo declara microservices/bff en SU manifest.
+
+# ─── Boundaries ───
+boundaries:
+  forbidden_imports:
+    - pattern: "from '.*(microservices|packages)/"
+      scope: "src"
+      reason: "Este repo no importa código de otros repos. Solo habla HTTP con el BFF vía /api/v1."
+  required_patterns:
+    - pattern: "import .* \\$lib/api"
+      context: "src/routes/**/*.svelte (rutas de producto)"
+      reason: "Toda llamada al API de producción pasa por $lib/api (client.ts centraliza tokens, refresh y parseo de errores). Excepción conocida: páginas test-* son tooling de dev (p.ej. test-auth usa fetch directo con URL ngrok)."
+    - pattern: "config.apiUrl"
+      context: "cualquier URL de API nueva"
+      reason: "Nunca hardcodear la URL del BFF: viene de PUBLIC_API_URL con default '/api/v1' (src/lib/config.ts:11)."
